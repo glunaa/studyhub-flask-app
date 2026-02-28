@@ -1,0 +1,202 @@
+{% extends 'base.html' %}
+{% block title %}VLSM Practice{% endblock %}
+{% block extra_head %}
+<style>
+  input[type=text], input[type=number] { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:0.6rem 0.9rem; color:var(--text); font-size:0.875rem; width:100%; outline:none; }
+  input:focus { border-color:var(--accent); }
+  .result-row { display:grid; grid-template-columns: 80px 180px 180px 150px 150px 150px 100px; gap:0.5rem; padding:0.7rem 1rem; align-items:center; font-size:0.8rem; }
+  .subnet-input { display:flex; gap:0.5rem; align-items:center; }
+  .subnet-tag { background:rgba(79,142,247,.15); border:1px solid rgba(79,142,247,.3); color:var(--accent); padding:0.3rem 0.6rem; border-radius:99px; font-size:0.8rem; display:flex; align-items:center; gap:0.25rem; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="container" style="max-width:1100px;">
+  <div class="section-header">
+    <h1>🧮 VLSM Practice</h1>
+    <p>Variable Length Subnet Masking — allocate subnets of different sizes from a parent network.</p>
+  </div>
+
+  <div style="display:grid; grid-template-columns: 320px 1fr; gap:2rem; align-items:start;">
+    <!-- Input Panel -->
+    <div class="card">
+      <h3>Configure Network</h3>
+      <div style="display:flex; flex-direction:column; gap:1rem; margin-top:1rem;">
+        <div>
+          <label style="font-size:0.8rem; color:var(--muted); display:block; margin-bottom:0.35rem;">Parent Network</label>
+          <input type="text" id="network-ip" value="192.168.10.0" placeholder="e.g. 192.168.10.0">
+        </div>
+        <div>
+          <label style="font-size:0.8rem; color:var(--muted); display:block; margin-bottom:0.35rem;">Prefix Length</label>
+          <input type="number" id="prefix" value="24" min="16" max="30">
+        </div>
+
+        <div>
+          <label style="font-size:0.8rem; color:var(--muted); display:block; margin-bottom:0.5rem;">Subnets Needed (hosts each)</label>
+          <div id="subnet-tags" style="display:flex; flex-wrap:wrap; gap:0.35rem; margin-bottom:0.5rem; min-height:36px;"></div>
+          <div class="subnet-input">
+            <input type="number" id="new-subnet" placeholder="Hosts needed" min="1" max="1022" style="flex:1;">
+            <button onclick="addSubnet()" class="btn btn-primary" style="white-space:nowrap;">+ Add</button>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:0.5rem;">
+          <button onclick="calculate()" class="btn btn-primary">Calculate Subnets</button>
+          <button onclick="loadExample('small')" class="btn btn-outline">Load: Small Office</button>
+          <button onclick="loadExample('large')" class="btn btn-outline">Load: Large Network</button>
+          <button onclick="clearAll()" class="btn btn-outline" style="color:var(--danger);">Clear All</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div>
+      <div class="card" id="error-card" style="display:none; border-color:var(--danger); margin-bottom:1rem;">
+        <p style="color:var(--danger);" id="error-msg"></p>
+      </div>
+
+      <div id="results-area" style="display:none;">
+        <h2 style="margin-bottom:1rem;">Results</h2>
+        <div class="card" style="padding:0; overflow:hidden;">
+          <div class="result-row" style="background:rgba(79,142,247,.12); font-weight:600; font-size:0.75rem; color:var(--muted);">
+            <span>Hosts Req.</span><span>Subnet</span><span>Subnet Mask</span>
+            <span>First Host</span><span>Last Host</span><span>Broadcast</span><span>Usable</span>
+          </div>
+          <div id="results-body"></div>
+        </div>
+
+        <div id="viz-area" style="margin-top:1.5rem;">
+          <h3 style="margin-bottom:0.75rem;">Address Space Visualization</h3>
+          <div class="card" style="padding:1rem;">
+            <div id="viz-bars" style="display:flex; flex-direction:column; gap:0.4rem;"></div>
+          </div>
+        </div>
+      </div>
+      <div id="empty-state" class="card" style="text-align:center; padding:3rem; color:var(--muted);">
+        <div style="font-size:2.5rem; margin-bottom:0.75rem;">🧮</div>
+        <p>Add subnets and click Calculate to see VLSM allocation</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Study Guide -->
+  <div class="card" style="margin-top:2rem;">
+    <h2>📖 VLSM Quick Reference</h2>
+    <div class="grid-2" style="margin-top:1rem;">
+      <div>
+        <h3>How VLSM Works</h3>
+        <ol style="color:#94a3b8; font-size:0.875rem; padding-left:1.25rem; display:flex; flex-direction:column; gap:0.5rem;">
+          <li>Sort subnets largest to smallest (most hosts first)</li>
+          <li>Find next power of 2 ≥ required hosts + 2 (network + broadcast)</li>
+          <li>Calculate prefix: /prefix = 32 - log₂(block size)</li>
+          <li>Ensure alignment — network address must be divisible by block size</li>
+          <li>Allocate contiguously; next subnet starts after broadcast of previous</li>
+        </ol>
+      </div>
+      <div>
+        <h3>Block Size Formula</h3>
+        <div style="background:rgba(255,255,255,.04); padding:1rem; border-radius:8px; font-family:monospace; font-size:0.875rem; margin-bottom:0.75rem;">
+          <div style="color:#f59e0b; margin-bottom:0.5rem;"># Hosts needed: 50</div>
+          <div>50 + 2 = 52 (add network + broadcast)</div>
+          <div>Next power of 2: 64</div>
+          <div>Prefix: 32 - log₂(64) = 32 - 6 = <span style="color:#22c55e;">/26</span></div>
+          <div>Mask: <span style="color:var(--accent);">255.255.255.192</span></div>
+          <div>Usable hosts: 64 - 2 = <span style="color:#22c55e;">62</span></div>
+        </div>
+        <h3>Powers of 2 Cheatsheet</h3>
+        <div style="display:flex; flex-wrap:wrap; gap:0.35rem;">
+          {% for n, p in [(1,2),(2,4),(3,8),(4,16),(5,32),(6,64),(7,128),(8,256),(9,512),(10,1024)] %}
+          <span style="background:rgba(255,255,255,.06); padding:0.25rem 0.5rem; border-radius:4px; font-family:monospace; font-size:0.75rem;">2<sup>{{ n }}</sup>=<strong style="color:var(--accent);">{{ p }}</strong></span>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let subnets = [];
+
+function addSubnet() {
+  const val = parseInt(document.getElementById('new-subnet').value);
+  if (!val || val < 1) return;
+  subnets.push(val);
+  document.getElementById('new-subnet').value = '';
+  renderTags();
+}
+
+document.getElementById('new-subnet').addEventListener('keydown', e => { if (e.key === 'Enter') addSubnet(); });
+
+function renderTags() {
+  const div = document.getElementById('subnet-tags');
+  div.innerHTML = '';
+  subnets.forEach((s, i) => {
+    const tag = document.createElement('span');
+    tag.className = 'subnet-tag';
+    tag.innerHTML = `${s} hosts <span onclick="removeSubnet(${i})" style="cursor:pointer; margin-left:2px; opacity:.7;">✕</span>`;
+    div.appendChild(tag);
+  });
+}
+
+function removeSubnet(i) { subnets.splice(i, 1); renderTags(); }
+
+function clearAll() { subnets = []; renderTags(); document.getElementById('results-area').style.display='none'; document.getElementById('empty-state').style.display='block'; }
+
+function loadExample(type) {
+  if (type === 'small') { document.getElementById('network-ip').value='192.168.1.0'; document.getElementById('prefix').value='24'; subnets=[50,25,10,5,2]; }
+  else { document.getElementById('network-ip').value='172.16.0.0'; document.getElementById('prefix').value='20'; subnets=[200,100,50,30,14,6,2]; }
+  renderTags();
+  calculate();
+}
+
+async function calculate() {
+  const errCard = document.getElementById('error-card');
+  if (subnets.length === 0) { errCard.style.display='block'; document.getElementById('error-msg').textContent='Add at least one subnet requirement.'; return; }
+  errCard.style.display='none';
+
+  const res = await fetch('/api/vlsm', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ network: document.getElementById('network-ip').value, prefix: document.getElementById('prefix').value, subnets })
+  });
+  const data = await res.json();
+
+  document.getElementById('empty-state').style.display='none';
+  document.getElementById('results-area').style.display='block';
+
+  const body = document.getElementById('results-body');
+  const colors = ['#4f8ef7','#22c55e','#f59e0b','#a78bfa','#ef4444','#06b6d4','#f97316'];
+  body.innerHTML = '';
+  data.forEach((r, i) => {
+    const row = document.createElement('div');
+    row.className = 'result-row';
+    row.style.cssText = `border-top:1px solid var(--border); border-left:4px solid ${colors[i%colors.length]}`;
+    row.innerHTML = `
+      <span class="badge badge-blue">${r.hosts_requested}</span>
+      <span style="font-family:monospace; color:${colors[i%colors.length]}; font-weight:700;">${r.subnet}</span>
+      <span style="font-family:monospace; font-size:0.75rem;">${r.mask}</span>
+      <span style="font-family:monospace; color:#22c55e; font-size:0.75rem;">${r.first_host}</span>
+      <span style="font-family:monospace; color:#22c55e; font-size:0.75rem;">${r.last_host}</span>
+      <span style="font-family:monospace; color:#ef4444; font-size:0.75rem;">${r.broadcast}</span>
+      <span class="badge badge-green">${r.usable_hosts}</span>`;
+    body.appendChild(row);
+  });
+
+  // Visualization
+  const vizBars = document.getElementById('viz-bars');
+  vizBars.innerHTML = '';
+  const total = data.reduce((s, r) => s + parseInt(r.usable_hosts) + 2, 0);
+  data.forEach((r, i) => {
+    const blockSize = r.usable_hosts + 2;
+    const pct = Math.max((blockSize / total) * 100, 4);
+    const bar = document.createElement('div');
+    bar.style.cssText = `display:flex; align-items:center; gap:0.75rem;`;
+    bar.innerHTML = `
+      <div style="width:130px; font-family:monospace; font-size:0.75rem; color:${colors[i%colors.length]}; flex-shrink:0;">${r.subnet}</div>
+      <div style="flex:1; background:rgba(255,255,255,.06); border-radius:4px; height:28px; overflow:hidden;">
+        <div style="width:${pct}%; height:100%; background:${colors[i%colors.length]}; border-radius:4px; display:flex; align-items:center; padding-left:8px; font-size:0.7rem; font-weight:600; white-space:nowrap; overflow:hidden;">${r.hosts_requested} hosts</div>
+      </div>
+      <div style="font-size:0.75rem; color:var(--muted); width:60px; text-align:right;">${blockSize} addrs</div>`;
+    vizBars.appendChild(bar);
+  });
+}
+</script>
+{% endblock %}

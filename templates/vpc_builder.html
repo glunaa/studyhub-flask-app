@@ -1,0 +1,403 @@
+{% extends 'base.html' %}
+{% block title %}AWS VPC Builder{% endblock %}
+{% block extra_head %}
+<style>
+  #canvas { background: #0a0e1a; border:1px solid var(--border); border-radius:12px; position:relative; width:100%; height:680px; overflow:hidden; user-select:none; background-image: radial-gradient(circle, #1a2030 1px, transparent 1px); background-size: 30px 30px; }
+  .aws-item { position:absolute; cursor:grab; display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px 10px; border-radius:8px; font-size:0.7rem; font-weight:600; text-align:center; min-width:72px; border:2px solid transparent; transition:box-shadow .2s, border-color .2s; z-index:10; }
+  .aws-item:active { cursor:grabbing; }
+  .aws-item:hover { box-shadow:0 0 0 3px rgba(79,142,247,.4); border-color: rgba(79,142,247,.5); }
+  .aws-item .icon { font-size:1.75rem; line-height:1; }
+  .service-btn { display:flex; align-items:center; gap:0.6rem; padding:0.5rem 0.65rem; border-radius:8px; cursor:pointer; font-size:0.75rem; font-weight:600; background:var(--card); border:1px solid var(--border); color:var(--text); text-align:left; transition:all .2s; width:100%; }
+  .service-btn:hover { border-color:var(--accent); background:rgba(79,142,247,.08); }
+  .service-btn .s-icon { font-size:1.2rem; width:24px; text-align:center; flex-shrink:0; }
+  .region-box { position:absolute; border:2px dashed rgba(245,158,11,.5); border-radius:12px; background:rgba(245,158,11,.04); pointer-events:none; z-index:1; }
+  .vpc-box { position:absolute; border:2px solid rgba(79,142,247,.6); border-radius:10px; background:rgba(79,142,247,.05); pointer-events:none; z-index:2; }
+  .subnet-box { position:absolute; border:2px solid rgba(34,197,94,.5); border-radius:8px; pointer-events:none; z-index:3; }
+  .subnet-pub { background:rgba(34,197,94,.06); }
+  .subnet-priv { background:rgba(124,58,237,.06); border-color:rgba(124,58,237,.5); }
+  .box-label { position:absolute; top:6px; left:10px; font-size:0.65rem; font-weight:700; letter-spacing:.05em; }
+  .connection-line { position:absolute; pointer-events:none; z-index:5; }
+  #tooltip { position:absolute; background:#1e2235; border:1px solid var(--border); border-radius:8px; padding:0.6rem 0.9rem; font-size:0.75rem; pointer-events:none; z-index:999; max-width:240px; display:none; }
+  .selected { box-shadow:0 0 0 3px #f59e0b !important; border-color:#f59e0b !important; }
+  #conn-mode-btn { transition: all .2s; }
+  #conn-mode-btn.active { background: rgba(245,158,11,.2); border-color: #f59e0b; color:#f59e0b; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="container" style="max-width:1400px; padding:1.5rem;">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.25rem; flex-wrap:wrap; gap:0.75rem;">
+    <div>
+      <h1 style="font-size:1.75rem; margin-bottom:0.2rem;">🏗️ AWS VPC Diagram Builder</h1>
+      <p style="font-size:0.875rem;">Drag AWS services onto the canvas to build architecture diagrams.</p>
+    </div>
+    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+      <button onclick="addTemplate('vpc')" class="btn btn-primary" style="font-size:0.8rem;">+ VPC Region</button>
+      <button onclick="addTemplate('subnet-pub')" class="btn btn-outline" style="font-size:0.8rem; border-color:#22c55e; color:#22c55e;">+ Public Subnet</button>
+      <button onclick="addTemplate('subnet-priv')" class="btn btn-outline" style="font-size:0.8rem; border-color:#a78bfa; color:#a78bfa;">+ Private Subnet</button>
+      <button id="conn-mode-btn" onclick="toggleConnMode()" class="btn btn-outline" style="font-size:0.8rem;">🔗 Connect Mode</button>
+      <button onclick="clearCanvas()" class="btn btn-outline" style="font-size:0.8rem; border-color:var(--danger); color:var(--danger);">🗑️ Clear</button>
+      <button onclick="loadExample()" class="btn btn-outline" style="font-size:0.8rem;">📐 Load Example</button>
+    </div>
+  </div>
+
+  <div style="display:grid; grid-template-columns:200px 1fr 220px; gap:1.25rem; align-items:start;">
+    <!-- Service Palette -->
+    <div>
+      <div class="card" style="padding:1rem;">
+        <h3 style="margin-bottom:0.75rem; font-size:0.9rem;">AWS Services</h3>
+        <div style="display:flex; flex-direction:column; gap:0.35rem;" id="service-palette">
+          {% set services = [
+            ("ec2","💻","EC2 Instance","#f59e0b","Compute"),
+            ("alb","⚖️","Load Balancer","#3b82f6","Compute"),
+            ("lambda","λ","Lambda","#f97316","Compute"),
+            ("ecs","🐳","ECS / Docker","#06b6d4","Compute"),
+            ("igw","🌐","Internet GW","#22c55e","Network"),
+            ("nat","🔄","NAT Gateway","#22c55e","Network"),
+            ("route53","🗺️","Route 53","#a78bfa","Network"),
+            ("cf","🚀","CloudFront","#f97316","Network"),
+            ("vpn","🔒","VPN Gateway","#64748b","Network"),
+            ("sg","🛡️","Security Group","#ef4444","Security"),
+            ("waf","🧱","WAF","#ef4444","Security"),
+            ("iam","🔑","IAM","#ef4444","Security"),
+            ("s3","🗄️","S3 Bucket","#22c55e","Storage"),
+            ("ebs","💾","EBS Volume","#6366f1","Storage"),
+            ("efs","📂","EFS","#6366f1","Storage"),
+            ("rds","🗃️","RDS DB","#3b82f6","Database"),
+            ("dynamo","⚡","DynamoDB","#f59e0b","Database"),
+            ("elasticache","⚡","ElastiCache","#06b6d4","Database"),
+            ("sqs","📨","SQS Queue","#f59e0b","App"),
+            ("sns","📣","SNS Topic","#f97316","App"),
+            ("cw","📊","CloudWatch","#64748b","Mgmt"),
+            ("user","👤","Users / Client","#94a3b8","Other"),
+            ("onprem","🏢","On-Premises","#475569","Other"),
+          ] %}
+          {% for id, icon, label, color, category in services %}
+          <button class="service-btn" draggable="true"
+            ondragstart="startDrag(event, '{{ id }}', '{{ icon }}', '{{ label }}', '{{ color }}')"
+            onclick="addService('{{ id }}', '{{ icon }}', '{{ label }}', '{{ color }}')"
+            title="Click or drag to add {{ label }}">
+            <span class="s-icon">{{ icon }}</span>{{ label }}
+          </button>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Canvas -->
+    <div style="position:relative;">
+      <div id="canvas"
+        ondragover="event.preventDefault()"
+        ondrop="dropService(event)"
+        onclick="canvasClick(event)">
+        <svg id="connections-svg" style="position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:6;"></svg>
+        <div id="tooltip"></div>
+        <div style="position:absolute; bottom:12px; right:12px; font-size:0.7rem; color:rgba(255,255,255,.2);">
+          Drag services onto canvas • Click service for info • Connect Mode to draw arrows
+        </div>
+      </div>
+    </div>
+
+    <!-- Info Panel -->
+    <div>
+      <div class="card" id="info-panel">
+        <h3 style="margin-bottom:0.75rem; font-size:0.9rem;">ℹ️ Service Info</h3>
+        <p style="font-size:0.8rem;">Click any service on the canvas to see details here.</p>
+      </div>
+      <div class="card" style="margin-top:1rem;">
+        <h3 style="margin-bottom:0.75rem; font-size:0.9rem;">📋 Quick Reference</h3>
+        <ul style="font-size:0.75rem; color:#94a3b8; padding-left:1rem; display:flex; flex-direction:column; gap:0.3rem;">
+          <li>Public subnets → IGW for internet</li>
+          <li>Private subnets → NAT GW for outbound</li>
+          <li>RDS in private subnet (best practice)</li>
+          <li>ALB in public, EC2 in private</li>
+          <li>CloudFront in front of ALB/S3</li>
+          <li>Route53 → CloudFront → ALB → EC2</li>
+          <li>EC2 → SQS → Lambda (decoupled)</li>
+          <li>Security Groups on every instance</li>
+        </ul>
+      </div>
+      <div class="card" style="margin-top:1rem;">
+        <h3 style="margin-bottom:0.75rem; font-size:0.9rem;">🎛️ Canvas Items</h3>
+        <div id="item-list" style="display:flex; flex-direction:column; gap:0.3rem; font-size:0.75rem; color:#94a3b8; max-height:200px; overflow-y:auto;">
+          <span style="color:var(--muted); font-style:italic;">No items yet</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const serviceInfo = {
+  ec2: { name:'EC2 Instance', desc:'Virtual machine in the cloud. Configure CPU, RAM, storage. You manage the OS. Place in private subnet behind a load balancer for security.', tier:'Compute', exam_tip:'EC2 in private subnet + ALB in public subnet is best practice.' },
+  alb: { name:'Application Load Balancer', desc:'Layer 7 HTTP/HTTPS load balancer. Distributes traffic across multiple EC2 instances. Supports path-based and host-based routing.', tier:'Networking', exam_tip:'ALB for HTTP/HTTPS; NLB for TCP/UDP (ultra-low latency).' },
+  lambda: { name:'Lambda', desc:'Serverless function. Runs code without managing servers. Billed per 100ms. Max 15min runtime. Scales automatically.', tier:'Compute', exam_tip:'Great for event-driven, short-duration workloads. No server management.' },
+  ecs: { name:'ECS / Docker', desc:'Container orchestration. Run Docker containers on EC2 (you manage hosts) or with Fargate (serverless containers).', tier:'Compute', exam_tip:'ECS Fargate = serverless containers. EKS = managed Kubernetes.' },
+  igw: { name:'Internet Gateway', desc:'Attaches to a VPC to allow bidirectional internet access for resources in public subnets. One IGW per VPC.', tier:'Networking', exam_tip:'Required for public subnet internet access. Route table must point 0.0.0.0/0 to IGW.' },
+  nat: { name:'NAT Gateway', desc:'Allows private subnet instances to initiate outbound internet traffic while blocking inbound connections from internet. Managed service (vs. NAT Instance).', tier:'Networking', exam_tip:'NAT Gateway in public subnet; route private subnet 0.0.0.0/0 to NAT GW.' },
+  route53: { name:'Route 53', desc:'AWS DNS service. Routing policies: Simple, Weighted, Latency-based, Failover, Geolocation, Geoproximity.', tier:'Networking', exam_tip:'Route53 is the entry point for global traffic routing and failover.' },
+  cf: { name:'CloudFront', desc:'CDN with 400+ edge locations worldwide. Caches static content near users. Reduces latency. Integrates with WAF and Shield.', tier:'Networking', exam_tip:'Use CloudFront in front of S3 or ALB for performance + DDoS protection.' },
+  vpn: { name:'VPN Gateway', desc:'IPsec VPN tunnel over the internet between on-premises and AWS VPC. Quick setup, lower cost than Direct Connect.', tier:'Networking', exam_tip:'VPN = over internet, lower cost. Direct Connect = dedicated private link, more consistent.' },
+  sg: { name:'Security Group', desc:'Stateful virtual firewall at the EC2 instance level. All outbound allowed by default; all inbound denied by default. Return traffic auto-allowed.', tier:'Security', exam_tip:'Stateful = return traffic automatically allowed. NACLs are stateless.' },
+  waf: { name:'WAF (Web Application Firewall)', desc:'Protects web apps from common exploits (SQL injection, XSS). Deploy in front of ALB, API Gateway, or CloudFront.', tier:'Security', exam_tip:'WAF protects Layer 7. Shield protects against DDoS (Layer 3/4).' },
+  iam: { name:'IAM', desc:'Identity and Access Management. Users, Groups, Roles, Policies. Principle of least privilege. Enable MFA for all accounts.', tier:'Security', exam_tip:'Never use root account for daily tasks. Use roles for EC2 to access other AWS services.' },
+  s3: { name:'S3 Bucket', desc:'Object storage. Store any amount of data. 11 9s durability. Versioning, lifecycle rules, encryption. Static website hosting.', tier:'Storage', exam_tip:'S3 is regional but accessible globally. Use bucket policies + ACLs for access control.' },
+  ebs: { name:'EBS Volume', desc:'Block storage attached to EC2. Persistent (survives instance stop). Bound to one AZ. Types: gp3 (general), io2 (high IOPS), sc1 (cold).', tier:'Storage', exam_tip:'EBS = attached to one EC2 in one AZ. EFS = shared across multiple EC2 and AZs.' },
+  efs: { name:'EFS', desc:'Managed NFS file system. Shared across multiple EC2 instances and AZs. Scales automatically. More expensive than EBS.', tier:'Storage', exam_tip:'Use EFS for shared file storage across multiple instances.' },
+  rds: { name:'RDS Database', desc:'Managed relational database: MySQL, PostgreSQL, SQL Server, Oracle, MariaDB. Multi-AZ for HA. Read replicas for read scaling.', tier:'Database', exam_tip:'Always put RDS in a private subnet. Enable Multi-AZ for production high availability.' },
+  dynamo: { name:'DynamoDB', desc:'Serverless NoSQL key-value and document database. Single-digit millisecond latency. Auto-scales. Global Tables for multi-Region replication.', tier:'Database', exam_tip:'DynamoDB scales infinitely. Use for high-velocity, flexible-schema workloads.' },
+  elasticache: { name:'ElastiCache', desc:'Managed Redis or Memcached. In-memory caching for sub-millisecond latency. Use in front of RDS to reduce database load.', tier:'Database', exam_tip:'Place ElastiCache in front of RDS to cache frequent queries.' },
+  sqs: { name:'SQS Queue', desc:'Managed message queue. Decouples application components. Standard (at least once delivery) or FIFO (exactly once, ordered).', tier:'Application', exam_tip:'SQS decouples components. If producer is faster than consumer, messages queue up.' },
+  sns: { name:'SNS Topic', desc:'Pub/Sub messaging. One message to many subscribers (SQS, Lambda, email, HTTP). Fan-out pattern.', tier:'Application', exam_tip:'SNS fan-out: one SNS topic → multiple SQS queues for parallel processing.' },
+  cw: { name:'CloudWatch', desc:'Monitoring and observability. Metrics, logs, alarms, dashboards. All AWS services emit metrics automatically.', tier:'Management', exam_tip:'CloudWatch = monitoring/metrics. CloudTrail = API audit log.' },
+  user: { name:'Users / Clients', desc:'Represents end users or external clients connecting to your application.', tier:'Other', exam_tip:'' },
+  onprem: { name:'On-Premises', desc:'Represents your existing on-premises data center. Connect to AWS via VPN or Direct Connect.', tier:'Other', exam_tip:'' },
+};
+
+let items = [];
+let idCounter = 0;
+let dragService = null;
+let selectedItem = null;
+let connectMode = false;
+let connectFrom = null;
+let connections = [];
+
+function startDrag(e, id, icon, label, color) {
+  dragService = { id, icon, label, color };
+  e.dataTransfer.setData('text/plain', id);
+}
+
+function dropService(e) {
+  e.preventDefault();
+  const canvas = document.getElementById('canvas');
+  const rect = canvas.getBoundingClientRect();
+  const x = e.clientX - rect.left - 36;
+  const y = e.clientY - rect.top - 36;
+  if (dragService) { createItem(dragService.id, dragService.icon, dragService.label, dragService.color, x, y); dragService=null; }
+}
+
+function addService(id, icon, label, color) {
+  const canvas = document.getElementById('canvas');
+  const x = 80 + Math.random() * (canvas.offsetWidth - 200);
+  const y = 80 + Math.random() * (canvas.offsetHeight - 160);
+  createItem(id, icon, label, color, x, y);
+}
+
+function createItem(type, icon, label, color, x, y) {
+  const itemId = `item-${++idCounter}`;
+  const item = { id: itemId, type, icon, label, color, x, y };
+  items.push(item);
+  renderItem(item);
+  updateItemList();
+}
+
+function renderItem(item) {
+  const canvas = document.getElementById('canvas');
+  const el = document.createElement('div');
+  el.className = 'aws-item';
+  el.id = item.id;
+  el.style.cssText = `left:${item.x}px; top:${item.y}px; background: ${hexToRgba(item.color,0.12)}; border-color:${hexToRgba(item.color,0.3)};`;
+  el.innerHTML = `<span class="icon">${item.icon}</span><span style="color:${item.color}; font-size:0.65rem;">${item.label}</span>`;
+  el.addEventListener('mousedown', (e) => startItemDrag(e, item.id));
+  el.addEventListener('click', (e) => { e.stopPropagation(); selectItem(item.id); });
+  canvas.appendChild(el);
+}
+
+function startItemDrag(e, itemId) {
+  if (connectMode) return;
+  const item = items.find(i=>i.id===itemId);
+  if (!item) return;
+  const canvas = document.getElementById('canvas');
+  const rect = canvas.getBoundingClientRect();
+  const startX = e.clientX - rect.left - item.x;
+  const startY = e.clientY - rect.top - item.y;
+
+  function onMove(e) {
+    const nx = e.clientX - rect.left - startX;
+    const ny = e.clientY - rect.top - startY;
+    item.x = Math.max(0, Math.min(canvas.offsetWidth-80, nx));
+    item.y = Math.max(0, Math.min(canvas.offsetHeight-80, ny));
+    const el = document.getElementById(itemId);
+    if (el) { el.style.left = item.x+'px'; el.style.top = item.y+'px'; }
+    redrawConnections();
+  }
+  function onUp() {
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup', onUp);
+  }
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('mouseup', onUp);
+  e.preventDefault();
+}
+
+function selectItem(itemId) {
+  if (connectMode) {
+    if (!connectFrom) {
+      connectFrom = itemId;
+      document.getElementById(itemId).classList.add('selected');
+      showInfo(null, '🔗 Click another service to connect');
+    } else if (connectFrom !== itemId) {
+      connections.push({ from: connectFrom, to: itemId });
+      document.getElementById(connectFrom).classList.remove('selected');
+      connectFrom = null;
+      redrawConnections();
+    }
+    return;
+  }
+  document.querySelectorAll('.aws-item.selected').forEach(el=>el.classList.remove('selected'));
+  document.getElementById(itemId)?.classList.add('selected');
+  selectedItem = itemId;
+  const item = items.find(i=>i.id===itemId);
+  if (item) showInfo(item.type);
+}
+
+function showInfo(type, override) {
+  const panel = document.getElementById('info-panel');
+  if (override) { panel.innerHTML = `<h3 style="margin-bottom:.5rem;">ℹ️ Service Info</h3><p style="font-size:.8rem;">${override}</p>`; return; }
+  const info = serviceInfo[type];
+  if (!info) return;
+  panel.innerHTML = `
+    <h3 style="margin-bottom:.5rem; font-size:.9rem;">${info.name}</h3>
+    <span class="badge badge-blue" style="margin-bottom:.5rem;">${info.tier}</span>
+    <p style="font-size:.78rem; margin:.5rem 0;">${info.desc}</p>
+    ${info.exam_tip ? `<div style="background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.3);border-radius:6px;padding:.5rem;font-size:.75rem;color:#f59e0b;margin-top:.5rem;">📝 Exam Tip: ${info.exam_tip}</div>` : ''}
+  `;
+}
+
+function canvasClick(e) {
+  if (e.target === document.getElementById('canvas') || e.target.closest('svg')) {
+    document.querySelectorAll('.aws-item.selected').forEach(el=>el.classList.remove('selected'));
+    selectedItem = null;
+    if (connectMode && connectFrom) { document.getElementById(connectFrom)?.classList.remove('selected'); connectFrom=null; }
+  }
+}
+
+function redrawConnections() {
+  const svg = document.getElementById('connections-svg');
+  svg.innerHTML = '';
+  const canvas = document.getElementById('canvas');
+  const defs = document.createElementNS('http://www.w3.org/2000/svg','defs');
+  defs.innerHTML = `<marker id="arrowhead" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#4f8ef7" opacity=".8"/></marker>`;
+  svg.appendChild(defs);
+
+  connections.forEach(conn => {
+    const fromItem = items.find(i=>i.id===conn.from);
+    const toItem = items.find(i=>i.id===conn.to);
+    if (!fromItem || !toItem) return;
+    const fx = fromItem.x + 36; const fy = fromItem.y + 36;
+    const tx = toItem.x + 36; const ty = toItem.y + 36;
+    const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+    const mx = (fx+tx)/2; const my = (fy+ty)/2;
+    path.setAttribute('d', `M ${fx} ${fy} Q ${mx} ${my-40} ${tx} ${ty}`);
+    path.setAttribute('stroke', '#4f8ef7');
+    path.setAttribute('stroke-width', '2');
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke-dasharray', '6 3');
+    path.setAttribute('marker-end', 'url(#arrowhead)');
+    path.setAttribute('opacity', '.7');
+    svg.appendChild(path);
+  });
+}
+
+function toggleConnMode() {
+  connectMode = !connectMode;
+  const btn = document.getElementById('conn-mode-btn');
+  btn.classList.toggle('active', connectMode);
+  btn.textContent = connectMode ? '🔗 Connect Mode: ON' : '🔗 Connect Mode';
+  if (!connectMode && connectFrom) { document.getElementById(connectFrom)?.classList.remove('selected'); connectFrom=null; }
+}
+
+function addTemplate(type) {
+  const canvas = document.getElementById('canvas');
+  const el = document.createElement('div');
+  const id = `template-${++idCounter}`;
+  el.id = id;
+
+  if (type === 'vpc') {
+    el.className = 'vpc-box';
+    el.style.cssText = `left:50px; top:50px; width:${canvas.offsetWidth-120}px; height:${canvas.offsetHeight-100}px;`;
+    el.innerHTML = `<span class="box-label" style="color:#4f8ef7;">🌐 VPC (10.0.0.0/16)</span>`;
+  } else if (type === 'subnet-pub') {
+    el.className = 'subnet-box subnet-pub';
+    el.style.cssText = `left:80px; top:90px; width:${Math.round((canvas.offsetWidth-180)/2)}px; height:${canvas.offsetHeight-180}px;`;
+    el.innerHTML = `<span class="box-label" style="color:#22c55e;">Public Subnet (10.0.1.0/24)</span>`;
+  } else if (type === 'subnet-priv') {
+    const w = Math.round((canvas.offsetWidth-180)/2);
+    el.className = 'subnet-box subnet-priv';
+    el.style.cssText = `left:${90+w+20}px; top:90px; width:${w}px; height:${canvas.offsetHeight-180}px;`;
+    el.innerHTML = `<span class="box-label" style="color:#a78bfa;">Private Subnet (10.0.2.0/24)</span>`;
+  }
+  canvas.appendChild(el);
+}
+
+function clearCanvas() {
+  items = []; connections = []; idCounter = 0; selectedItem = null; connectFrom = null;
+  document.querySelectorAll('.aws-item, .vpc-box, .subnet-box, .region-box').forEach(el => el.remove());
+  document.getElementById('connections-svg').innerHTML = '';
+  updateItemList();
+  document.getElementById('info-panel').innerHTML = '<h3 style="margin-bottom:.5rem; font-size:.9rem;">ℹ️ Service Info</h3><p style="font-size:.8rem;">Click any service on the canvas to see details here.</p>';
+}
+
+function loadExample() {
+  clearCanvas();
+  // Add containers
+  addTemplate('vpc');
+  setTimeout(() => {
+    addTemplate('subnet-pub');
+    addTemplate('subnet-priv');
+    // Add services at specific positions
+    const ex = [
+      ['user','👤','Users',     '#94a3b8',  30, 280],
+      ['route53','🗺️','Route 53','#a78bfa', 160, 270],
+      ['cf','🚀','CloudFront', '#f97316',  290, 270],
+      ['igw','🌐','Internet GW','#22c55e', 300, 130],
+      ['alb','⚖️','ALB',       '#3b82f6',  300, 380],
+      ['nat','🔄','NAT GW',    '#22c55e',  300, 480],
+      ['waf','🧱','WAF',       '#ef4444',  160, 380],
+      ['ec2','💻','EC2',       '#f59e0b',  520, 280],
+      ['ec2','💻','EC2 (2)',   '#f59e0b',  520, 400],
+      ['rds','🗃️','RDS (Multi-AZ)','#3b82f6',680,340],
+      ['s3','🗄️','S3',        '#22c55e',  520, 520],
+      ['cw','📊','CloudWatch','#64748b',   700, 480],
+    ];
+    ex.forEach(([type, icon, label, color, x, y]) => createItem(type, icon, label, color, x, y));
+
+    // Add connections
+    setTimeout(() => {
+      const getId = (label) => items.find(i=>i.label===label)?.id;
+      const conns = [
+        ['Users','Route 53'],['Route 53','CloudFront'],['CloudFront','WAF'],
+        ['WAF','ALB'],['ALB','EC2'],['ALB','EC2 (2)'],['EC2','RDS (Multi-AZ)'],
+        ['EC2','S3'],['Internet GW','ALB'],
+      ];
+      conns.forEach(([a,b]) => { const f=getId(a), t=getId(b); if(f&&t) connections.push({from:f,to:t}); });
+      redrawConnections();
+    }, 100);
+  }, 50);
+}
+
+function updateItemList() {
+  const list = document.getElementById('item-list');
+  if (items.length === 0) { list.innerHTML = '<span style="color:var(--muted); font-style:italic;">No items yet</span>'; return; }
+  list.innerHTML = items.map(item => `
+    <div style="display:flex; align-items:center; gap:0.4rem; padding:0.25rem; border-radius:4px; cursor:pointer;" onclick="selectItem('${item.id}')" onmouseover="this.style.background='rgba(255,255,255,.05)'" onmouseout="this.style.background=''">
+      <span>${item.icon}</span>
+      <span style="color:${item.color};">${item.label}</span>
+    </div>`
+  ).join('');
+}
+
+function hexToRgba(hex, alpha) {
+  const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+  if (!result) return `rgba(100,100,100,${alpha})`;
+  return `rgba(${parseInt(result[1],16)},${parseInt(result[2],16)},${parseInt(result[3],16)},${alpha})`;
+}
+
+// Init palette drag events
+document.querySelectorAll('.service-btn').forEach(btn => {
+  btn.addEventListener('dragstart', (e) => {
+    const parts = btn.getAttribute('ondragstart');
+    // already handled via ondragstart attribute
+  });
+});
+</script>
+{% endblock %}

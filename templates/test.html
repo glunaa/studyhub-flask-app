@@ -1,0 +1,181 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block extra_head %}
+<style>
+  .option-btn { width:100%; text-align:left; background:rgba(255,255,255,.04); border:2px solid var(--border); border-radius:10px; padding:0.9rem 1.1rem; color:var(--text); cursor:pointer; font-size:0.95rem; transition:all .2s; display:flex; align-items:center; gap:0.75rem; }
+  .option-btn:hover:not(:disabled) { border-color:var(--accent); background:rgba(79,142,247,.1); }
+  .option-btn.correct { border-color:var(--success); background:rgba(34,197,94,.12); }
+  .option-btn.wrong { border-color:var(--danger); background:rgba(239,68,68,.12); }
+  .option-btn:disabled { cursor:default; }
+  .letter { width:28px; height:28px; border-radius:50%; background:rgba(255,255,255,.1); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:0.8rem; flex-shrink:0; }
+  .correct .letter { background:var(--success); color:white; }
+  .wrong .letter { background:var(--danger); color:white; }
+  .explanation { background:rgba(79,142,247,.1); border:1px solid rgba(79,142,247,.3); border-radius:8px; padding:0.9rem 1.1rem; margin-top:0.75rem; font-size:0.875rem; color:#93c5fd; display:none; }
+  .progress-bar { height:6px; background:var(--border); border-radius:99px; overflow:hidden; }
+  .progress-fill { height:100%; background:var(--accent); border-radius:99px; transition:width .3s; }
+  #score-screen { display:none; text-align:center; padding:3rem 1rem; }
+  .score-circle { width:150px; height:150px; border-radius:50%; border:6px solid; display:flex; flex-direction:column; align-items:center; justify-content:center; margin:0 auto 2rem; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="container" style="max-width:760px;">
+  <div id="loading" style="text-align:center; padding:4rem;">
+    <div style="font-size:2rem; margin-bottom:1rem;">⏳</div>
+    <p>Loading questions...</p>
+  </div>
+
+  <div id="test-ui" style="display:none;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
+      <div>
+        <h1 style="font-size:1.5rem; margin-bottom:0.25rem;">{{ title }}</h1>
+        <div style="display:flex; align-items:center; gap:1rem;">
+          <span id="q-counter" style="color:var(--muted); font-size:0.875rem;"></span>
+          <span id="score-counter" style="color:#22c55e; font-size:0.875rem; font-weight:600;"></span>
+        </div>
+      </div>
+      <button onclick="skipQuestion()" class="btn btn-outline" id="skip-btn">Skip →</button>
+    </div>
+
+    <div class="progress-bar" style="margin-bottom:2rem;">
+      <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+    </div>
+
+    <div class="card" id="question-card">
+      <p id="q-text" style="font-size:1.1rem; color:var(--text); margin-bottom:1.5rem; line-height:1.6;"></p>
+      <div id="options-list" style="display:flex; flex-direction:column; gap:0.6rem;"></div>
+      <div class="explanation" id="explanation"></div>
+    </div>
+
+    <div style="margin-top:1.5rem; display:flex; justify-content:flex-end;">
+      <button onclick="nextQuestion()" class="btn btn-primary" id="next-btn" style="display:none;">Next Question →</button>
+    </div>
+  </div>
+
+  <div id="score-screen">
+    <div class="score-circle" id="score-circle">
+      <div id="score-pct" style="font-size:2.5rem; font-weight:900;"></div>
+      <div style="font-size:0.875rem; color:var(--muted);">Score</div>
+    </div>
+    <h2 id="score-msg"></h2>
+    <p id="score-detail" style="margin: 0.5rem 0 2rem;"></p>
+    <div style="display:flex; gap:1rem; justify-content:center; flex-wrap:wrap;">
+      <button onclick="restartTest()" class="btn btn-primary">🔄 New Test</button>
+      <a href="/" class="btn btn-outline">🏠 Home</a>
+    </div>
+    <div id="review-section" style="margin-top:3rem; text-align:left;"></div>
+  </div>
+</div>
+
+<script>
+const EXAM_TYPE = '{{ exam_type }}';
+let questions = [], current = 0, score = 0, answered = false;
+let results = [];
+
+async function loadQuestions() {
+  const res = await fetch(`/api/questions/${EXAM_TYPE}`);
+  questions = await res.json();
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('test-ui').style.display = 'block';
+  showQuestion();
+}
+
+function showQuestion() {
+  if (current >= questions.length) { showScore(); return; }
+  answered = false;
+  const q = questions[current];
+  document.getElementById('q-text').textContent = `Q${current+1}. ${q.q}`;
+  document.getElementById('q-counter').textContent = `Question ${current+1} of ${questions.length}`;
+  document.getElementById('score-counter').textContent = `✅ ${score} correct`;
+  document.getElementById('progress-fill').style.width = `${(current/questions.length)*100}%`;
+  document.getElementById('explanation').style.display = 'none';
+  document.getElementById('next-btn').style.display = 'none';
+  document.getElementById('skip-btn').style.display = 'inline-flex';
+
+  const list = document.getElementById('options-list');
+  list.innerHTML = '';
+  const letters = ['A','B','C','D'];
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerHTML = `<span class="letter">${letters[i]}</span>${opt}`;
+    btn.onclick = () => selectAnswer(i);
+    list.appendChild(btn);
+  });
+}
+
+function selectAnswer(idx) {
+  if (answered) return;
+  answered = true;
+  const q = questions[current];
+  const btns = document.querySelectorAll('.option-btn');
+  btns.forEach(b => b.disabled = true);
+
+  const correct = idx === q.answer;
+  if (correct) score++;
+
+  btns[idx].classList.add(correct ? 'correct' : 'wrong');
+  btns[q.answer].classList.add('correct');
+
+  const exp = document.getElementById('explanation');
+  exp.textContent = '💡 ' + q.explanation;
+  exp.style.display = 'block';
+
+  results.push({ q: q.q, correct, yourAnswer: q.options[idx], rightAnswer: q.options[q.answer] });
+
+  document.getElementById('next-btn').style.display = 'inline-flex';
+  document.getElementById('skip-btn').style.display = 'none';
+}
+
+function nextQuestion() { current++; showQuestion(); }
+
+function skipQuestion() {
+  results.push({ q: questions[current].q, correct: false, yourAnswer: 'Skipped', rightAnswer: questions[current].options[questions[current].answer] });
+  current++; showQuestion();
+}
+
+function showScore() {
+  document.getElementById('test-ui').style.display = 'none';
+  const screen = document.getElementById('score-screen');
+  screen.style.display = 'block';
+
+  const pct = Math.round((score / questions.length) * 100);
+  document.getElementById('score-pct').textContent = pct + '%';
+  document.getElementById('score-detail').textContent = `${score} out of ${questions.length} correct`;
+
+  const circle = document.getElementById('score-circle');
+  let color, msg;
+  if (pct >= 80) { color = '#22c55e'; msg = '🎉 Excellent! Exam-ready territory!'; }
+  else if (pct >= 70) { color = '#f59e0b'; msg = '👍 Good — a bit more review needed.'; }
+  else { color = '#ef4444'; msg = '📚 Keep studying — you\'ve got this!'; }
+  circle.style.borderColor = color;
+  document.getElementById('score-pct').style.color = color;
+  document.getElementById('score-msg').textContent = msg;
+
+  // Review wrong answers
+  const wrong = results.filter(r => !r.correct);
+  if (wrong.length > 0) {
+    const rev = document.getElementById('review-section');
+    rev.innerHTML = `<h2 style="margin-bottom:1rem;">📋 Review Missed Questions (${wrong.length})</h2>`;
+    wrong.forEach(r => {
+      const div = document.createElement('div');
+      div.className = 'card';
+      div.style.marginBottom = '0.75rem';
+      div.innerHTML = `<p style="color:var(--text); font-weight:600; margin-bottom:0.5rem;">${r.q}</p>
+        <p style="font-size:0.875rem; color:#ef4444;">Your answer: ${r.yourAnswer}</p>
+        <p style="font-size:0.875rem; color:#22c55e;">Correct: ${r.rightAnswer}</p>`;
+      rev.appendChild(div);
+    });
+  }
+}
+
+function restartTest() {
+  current = 0; score = 0; results = [];
+  document.getElementById('score-screen').style.display = 'none';
+  document.getElementById('test-ui').style.display = 'block';
+  document.getElementById('review-section').innerHTML = '';
+  loadQuestions();
+}
+
+loadQuestions();
+</script>
+{% endblock %}

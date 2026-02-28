@@ -1,0 +1,329 @@
+{% extends 'base.html' %}
+{% block title %}AWS Cloud Practitioner Study Guide{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="section-header">
+    <h1>☁️ AWS Cloud Practitioner <span class="badge" style="background:rgba(245,158,11,.2);color:#f59e0b;">CLF-C02</span></h1>
+    <p>Complete study guide covering all exam domains for the AWS Certified Cloud Practitioner exam.</p>
+    <div style="margin-top:1rem; display:flex; gap:0.75rem; flex-wrap:wrap;">
+      <a href="/aws/test" class="btn" style="background:#d97706;color:white;">✏️ Practice Test</a>
+      <a href="/vpc-builder" class="btn btn-outline">🏗️ VPC Builder</a>
+    </div>
+  </div>
+
+  <div style="display:grid; grid-template-columns:220px 1fr; gap:2rem; align-items:start;">
+    <!-- Sidebar -->
+    <div class="card" style="position:sticky; top:70px;">
+      <h3>Domains</h3>
+      <nav style="display:flex; flex-direction:column; gap:0.2rem;">
+        {% set links = [("#cloud-concepts","☁️ Cloud Concepts"),("#security","🔒 Security & IAM"),("#compute","💻 Compute"),("#storage","🗄️ Storage"),("#database","🗃️ Databases"),("#network","🌐 Networking"),("#monitoring","📊 Monitoring"),("#billing","💰 Billing & Pricing"),("#migration","🚀 Migration"),("#well-arch","🏛️ Well-Architected")] %}
+        {% for href, label in links %}
+        <a href="{{ href }}" style="color:var(--muted); text-decoration:none; padding:0.35rem 0.5rem; border-radius:6px; font-size:0.8rem; transition:all .2s;" onmouseover="this.style.background='rgba(245,158,11,.1)';this.style.color='#f59e0b'" onmouseout="this.style.background='';this.style.color='var(--muted)'">{{ label }}</a>
+        {% endfor %}
+      </nav>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:2rem;">
+
+      <!-- Cloud Concepts -->
+      <div class="card" id="cloud-concepts">
+        <h2>☁️ Cloud Computing Concepts</h2>
+        <div class="grid-2">
+          <div>
+            <h3>6 Advantages of Cloud</h3>
+            <ol style="color:#94a3b8; font-size:0.875rem; padding-left:1.25rem; display:flex; flex-direction:column; gap:0.4rem;">
+              <li>Trade fixed expense for variable expense</li>
+              <li>Benefit from massive economies of scale</li>
+              <li>Stop guessing capacity</li>
+              <li>Increase speed and agility</li>
+              <li>Stop spending money on data centers</li>
+              <li>Go global in minutes</li>
+            </ol>
+          </div>
+          <div>
+            <h3>Cloud Service Models</h3>
+            <div style="display:flex; flex-direction:column; gap:0.5rem;">
+              {% for model, desc, examples in [("IaaS","You manage OS up — AWS manages hardware","EC2, VPC, EBS"),("PaaS","You manage app and data — AWS manages platform","Elastic Beanstalk, RDS"),("SaaS","Fully managed — you just use the app","Gmail, Salesforce")] %}
+              <div style="background:rgba(255,255,255,.04); padding:0.6rem; border-radius:6px; font-size:0.8rem;">
+                <strong style="color:var(--accent);">{{ model }}</strong><br>
+                <span style="color:#94a3b8;">{{ desc }}</span><br>
+                <span style="font-family:monospace; font-size:0.75rem; color:#f59e0b;">{{ examples }}</span>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:1.25rem;">
+          <h3>Deployment Models</h3>
+          <div class="grid-3">
+            {% for model, desc in [("Public Cloud","All resources on AWS infrastructure (most common)"),("Private Cloud","On-premises infrastructure managed like cloud (VMware)"),("Hybrid Cloud","Mix of on-premises and AWS — connected via Direct Connect or VPN")] %}
+            <div style="background:rgba(255,255,255,.04); padding:0.75rem; border-radius:8px; font-size:0.8rem;">
+              <strong style="color:#f59e0b;">{{ model }}</strong>
+              <p style="margin-top:0.3rem; font-size:0.8rem;">{{ desc }}</p>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Security -->
+      <div class="card" id="security">
+        <h2>🔒 Security & IAM</h2>
+        <div class="grid-2">
+          <div>
+            <h3>Shared Responsibility Model</h3>
+            <div style="background:rgba(239,68,68,.08); border:1px solid rgba(239,68,68,.2); border-radius:8px; padding:0.75rem; margin-bottom:0.75rem; font-size:0.8rem;">
+              <strong style="color:#ef4444;">AWS Responsible FOR:</strong>
+              <ul style="padding-left:1rem; color:#94a3b8; margin-top:0.3rem;">
+                <li>Physical data centers</li><li>Hardware & hypervisor</li><li>Global network infrastructure</li><li>Managed service patching</li>
+              </ul>
+            </div>
+            <div style="background:rgba(34,197,94,.08); border:1px solid rgba(34,197,94,.2); border-radius:8px; padding:0.75rem; font-size:0.8rem;">
+              <strong style="color:#22c55e;">Customer Responsible FOR:</strong>
+              <ul style="padding-left:1rem; color:#94a3b8; margin-top:0.3rem;">
+                <li>Data encryption</li><li>OS patching (on EC2)</li><li>IAM policies and users</li><li>Security group / firewall rules</li><li>Application security</li>
+              </ul>
+            </div>
+          </div>
+          <div>
+            <h3>IAM Key Concepts</h3>
+            <ul style="color:#94a3b8; font-size:0.875rem; padding-left:1.25rem; display:flex; flex-direction:column; gap:0.4rem;">
+              <li><strong style="color:var(--text);">Users</strong> — Individual accounts for people/applications</li>
+              <li><strong style="color:var(--text);">Groups</strong> — Collection of users; attach policies to groups</li>
+              <li><strong style="color:var(--text);">Roles</strong> — Temporary credentials for AWS services or cross-account access</li>
+              <li><strong style="color:var(--text);">Policies</strong> — JSON documents defining permissions (Allow/Deny)</li>
+              <li><strong style="color:var(--text);">MFA</strong> — Enable on root and all privileged users</li>
+              <li><strong style="color:var(--text);">Principle of Least Privilege</strong> — Grant minimum needed permissions</li>
+              <li><strong style="color:var(--text);">Root Account</strong> — Never use for daily tasks; create admin IAM user instead</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Compute -->
+      <div class="card" id="compute">
+        <h2>💻 Compute Services</h2>
+        <div style="display:flex; flex-direction:column; gap:1rem;">
+          {% for name, abbr, desc, use_case in [
+            ("EC2","Elastic Compute Cloud","Virtual machines in the cloud. Choose instance type (CPU/RAM/storage). You manage OS.","Web servers, databases, any traditional workload"),
+            ("Lambda","—","Serverless compute — run code without managing servers. Pay per 100ms of execution.","Event-driven functions, API backends, automation"),
+            ("ECS","Elastic Container Service","Run Docker containers. Choose EC2 launch type (you manage hosts) or Fargate (serverless containers).","Microservices, containerized apps"),
+            ("EKS","Elastic Kubernetes Service","Managed Kubernetes. AWS handles the control plane.","Complex container orchestration"),
+            ("Elastic Beanstalk","—","PaaS — upload code, AWS handles deployment, scaling, load balancing, health monitoring.","Web apps when you don't want to manage infrastructure"),
+            ("Lightsail","—","Simple VPS for beginners. Fixed monthly pricing. Good for simple websites.","Small websites, blogs, dev/test"),
+          ] %}
+          <div style="display:grid; grid-template-columns:160px 1fr 1fr; gap:1rem; padding:0.75rem; background:rgba(255,255,255,.03); border-radius:8px; align-items:start; font-size:0.8rem; border-left:3px solid #f59e0b;">
+            <div><strong style="font-size:0.9rem; color:#f59e0b;">{{ name }}</strong>{% if abbr %}<br><span style="color:var(--muted); font-size:0.75rem;">{{ abbr }}</span>{% endif %}</div>
+            <div style="color:#94a3b8;">{{ desc }}</div>
+            <div style="color:#22c55e;">📌 {{ use_case }}</div>
+          </div>
+          {% endfor %}
+        </div>
+        <div style="margin-top:1.25rem;">
+          <h3>EC2 Pricing Models</h3>
+          <div class="grid-2">
+            {% for model, desc, save in [("On-Demand","Pay by the hour/second. No commitment. Most flexible.","Base price"),("Reserved Instances","1 or 3-year commitment. Standard or Convertible.","Up to 72% off"),("Spot Instances","Bid on unused capacity. Can be interrupted.","Up to 90% off"),("Savings Plans","Flexible commitment to $/hr spend. Applies across instance types.","Up to 66% off"),("Dedicated Hosts","Physical server dedicated to you. Compliance use cases.","Most expensive"),("Dedicated Instances","Instances on hardware dedicated to you (not the full host).","Higher than shared")] %}
+            <div style="padding:0.6rem; background:rgba(255,255,255,.04); border-radius:6px; font-size:0.8rem; display:flex; justify-content:space-between; align-items:start; gap:0.5rem;">
+              <div><strong style="color:var(--text);">{{ model }}</strong><br><span style="color:#94a3b8;">{{ desc }}</span></div>
+              <span class="badge badge-green" style="white-space:nowrap;">{{ save }}</span>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Storage -->
+      <div class="card" id="storage">
+        <h2>🗄️ Storage Services</h2>
+        <div style="overflow-x:auto;">
+          <table style="width:100%; border-collapse:collapse; font-size:0.8rem;">
+            <thead><tr style="background:rgba(245,158,11,.12);">
+              <th style="padding:0.6rem; text-align:left; border:1px solid var(--border);">Service</th>
+              <th style="padding:0.6rem; text-align:left; border:1px solid var(--border);">Type</th>
+              <th style="padding:0.6rem; text-align:left; border:1px solid var(--border);">Use Case</th>
+              <th style="padding:0.6rem; text-align:left; border:1px solid var(--border);">Key Feature</th>
+            </tr></thead>
+            <tbody>
+              {% for svc, type, use, feat in [
+                ("S3","Object Storage","Files, images, backups, static websites","11 9s durability; unlimited storage; bucket-based"),
+                ("S3 Glacier","Archival","Long-term backups, compliance archives","Very low cost; retrieval: min to hours"),
+                ("EBS","Block Storage","EC2 boot volumes, databases","Persistent; single AZ; types: gp3, io2, sc1"),
+                ("EFS","Network File System","Shared file storage across multiple EC2","Multi-AZ; scales automatically"),
+                ("FSx","Managed File System","Windows/Lustre file systems","FSx for Windows (NTFS) or Lustre (HPC)"),
+                ("Storage Gateway","Hybrid","Connect on-premises to AWS storage","File, Volume, or Tape gateway"),
+                ("Snow Family","Physical","Massive data transfer to/from AWS","Snowcone, Snowball, Snowmobile"),
+              ] %}
+              <tr style="border:1px solid var(--border);">
+                <td style="padding:0.6rem; border:1px solid var(--border); font-weight:700; color:#f59e0b;">{{ svc }}</td>
+                <td style="padding:0.6rem; border:1px solid var(--border); color:#94a3b8;">{{ type }}</td>
+                <td style="padding:0.6rem; border:1px solid var(--border);">{{ use }}</td>
+                <td style="padding:0.6rem; border:1px solid var(--border); font-size:0.75rem; color:#93c5fd;">{{ feat }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Database -->
+      <div class="card" id="database">
+        <h2>🗃️ Database Services</h2>
+        <div class="grid-2">
+          {% for name, type, desc in [
+            ("RDS","Relational","Managed MySQL, PostgreSQL, Oracle, SQL Server, MariaDB. Multi-AZ for HA. Read replicas for scale."),
+            ("Aurora","Relational","AWS-native MySQL/PostgreSQL-compatible. 5x MySQL performance. Serverless option available."),
+            ("DynamoDB","NoSQL","Key-value + document. Single-digit ms latency. Serverless, auto-scaling. Global Tables for multi-Region."),
+            ("ElastiCache","In-Memory","Managed Redis or Memcached. Sub-millisecond latency. Caching, sessions, leaderboards."),
+            ("Redshift","Data Warehouse","Petabyte-scale analytics. Columnar storage. Use for BI/analytics, not OLTP."),
+            ("DocumentDB","Document","MongoDB-compatible managed document database."),
+            ("Neptune","Graph","Managed graph database. Social networks, fraud detection, recommendation engines."),
+            ("Keyspaces","Wide-column","Cassandra-compatible managed service."),
+          ] %}
+          <div style="background:rgba(255,255,255,.04); padding:0.75rem; border-radius:8px; font-size:0.8rem;">
+            <div style="display:flex; justify-content:space-between; margin-bottom:0.3rem;">
+              <strong style="color:#f59e0b;">{{ name }}</strong>
+              <span class="badge badge-blue" style="font-size:0.65rem;">{{ type }}</span>
+            </div>
+            <p style="font-size:0.8rem;">{{ desc }}</p>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Networking -->
+      <div class="card" id="network">
+        <h2>🌐 Networking & Content Delivery</h2>
+        <div style="display:flex; flex-direction:column; gap:0.6rem;">
+          {% for svc, desc in [
+            ("VPC (Virtual Private Cloud)","Your private network in AWS. Define IP ranges, subnets (public/private), route tables, internet gateways, NAT gateways, and security groups."),
+            ("Internet Gateway","Allows public subnet resources to communicate with the internet (bidirectional)."),
+            ("NAT Gateway","Allows private subnet resources to initiate outbound internet access. Blocks inbound initiated from internet."),
+            ("Security Groups","Stateful virtual firewall at the instance level. Default: deny all inbound, allow all outbound. Return traffic auto-allowed."),
+            ("Network ACLs","Stateless firewall at the subnet level. Evaluate every packet. Rules numbered — processed in order."),
+            ("VPC Peering","Connect two VPCs privately. Traffic stays on AWS network. Not transitive."),
+            ("Transit Gateway","Hub-and-spoke model to connect many VPCs and on-premises networks. Scales better than peering."),
+            ("CloudFront","CDN with 400+ edge locations. Caches content near users. Integrates with WAF and Shield."),
+            ("Route 53","DNS service with routing policies: Simple, Weighted, Latency-based, Failover, Geolocation."),
+            ("Direct Connect","Dedicated private connection from your data center to AWS. More consistent, potentially cheaper for high volume."),
+            ("VPN (Site-to-Site)","IPsec tunnel over the public internet between on-premises and AWS VPC. Quick to set up, less expensive than Direct Connect."),
+            ("Elastic Load Balancing","ALB (Layer 7/HTTP), NLB (Layer 4/TCP, ultra-low latency), GLB (third-party appliances)."),
+            ("API Gateway","Create, publish, manage, and secure REST and WebSocket APIs. Integrates with Lambda."),
+          ] %}
+          <div style="padding:0.6rem 0.75rem; background:rgba(255,255,255,.03); border-radius:6px; font-size:0.8rem; display:grid; grid-template-columns:210px 1fr; gap:0.75rem;">
+            <strong style="color:var(--accent);">{{ svc }}</strong>
+            <span style="color:#94a3b8;">{{ desc }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Monitoring -->
+      <div class="card" id="monitoring">
+        <h2>📊 Monitoring & Management</h2>
+        <div class="grid-2">
+          {% for svc, desc in [
+            ("CloudWatch","Metrics, logs, alarms, dashboards. Core monitoring for all AWS services. CloudWatch Logs Insights for log queries."),
+            ("CloudTrail","API audit log. Who did what, when, from where. Enabled by default (90-day history). Enable Trails for long-term."),
+            ("AWS Config","Track resource configuration changes over time. Compliance rules. Evaluate against desired state."),
+            ("Trusted Advisor","Automated best-practice recommendations: Cost, Performance, Security, Fault Tolerance, Service Limits."),
+            ("Systems Manager","Manage EC2 fleets. Patch Manager, Session Manager (no SSH needed), Parameter Store, Automation."),
+            ("AWS X-Ray","Distributed tracing for applications. Debug and analyze microservices performance."),
+            ("Health Dashboard","Service health (public) and Personal Health Dashboard (your account events and notifications)."),
+            ("Cost Explorer","Visualize, understand, and manage AWS costs and usage. Forecasting. Identify savings."),
+          ] %}
+          <div style="background:rgba(255,255,255,.04); padding:0.75rem; border-radius:8px; font-size:0.8rem;">
+            <strong style="color:#f59e0b; display:block; margin-bottom:0.35rem;">{{ svc }}</strong>
+            <p>{{ desc }}</p>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Billing -->
+      <div class="card" id="billing">
+        <h2>💰 Billing & Pricing</h2>
+        <div class="grid-2">
+          <div>
+            <h3>Cost Management Tools</h3>
+            <ul style="font-size:0.875rem; color:#94a3b8; padding-left:1.25rem; display:flex; flex-direction:column; gap:0.4rem;">
+              <li><strong style="color:var(--text);">AWS Pricing Calculator</strong> — Estimate costs before deploying</li>
+              <li><strong style="color:var(--text);">Cost Explorer</strong> — Visualize historical and forecasted costs</li>
+              <li><strong style="color:var(--text);">Budgets</strong> — Set alerts when costs exceed thresholds</li>
+              <li><strong style="color:var(--text);">Cost & Usage Report</strong> — Most detailed billing data</li>
+              <li><strong style="color:var(--text);">Savings Plans</strong> — Flexible committed spend discount</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Support Plans</h3>
+            <div style="display:flex; flex-direction:column; gap:0.4rem; font-size:0.8rem;">
+              {% for plan, price, features in [
+                ("Basic","Free","Documentation, forums, Trusted Advisor (7 checks)"),
+                ("Developer","$29/mo","Email support, 1 contact, 12-24hr response"),
+                ("Business","$100/mo","24/7 phone/chat, all Trusted Advisor checks, 1hr urgent response"),
+                ("Enterprise On-Ramp","$5,500/mo","Pool of TAMs, 30-min critical response"),
+                ("Enterprise","$15,000/mo","Dedicated TAM, 15-min critical response, Concierge team"),
+              ] %}
+              <div style="display:grid; grid-template-columns:140px 90px 1fr; gap:0.5rem; padding:0.4rem; background:rgba(255,255,255,.03); border-radius:4px; align-items:center;">
+                <strong style="color:#f59e0b;">{{ plan }}</strong>
+                <span class="badge badge-green">{{ price }}</span>
+                <span style="color:#94a3b8; font-size:0.75rem;">{{ features }}</span>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Migration -->
+      <div class="card" id="migration">
+        <h2>🚀 Migration & Innovation</h2>
+        <div class="grid-2">
+          <div>
+            <h3>6 R's of Migration</h3>
+            <ul style="font-size:0.875rem; color:#94a3b8; padding-left:1.25rem; display:flex; flex-direction:column; gap:0.4rem;">
+              <li><strong style="color:#22c55e;">Rehost</strong> — "Lift and shift" to EC2</li>
+              <li><strong style="color:#22c55e;">Replatform</strong> — Minor optimizations (e.g., move to RDS)</li>
+              <li><strong style="color:#22c55e;">Refactor</strong> — Re-architect for cloud-native</li>
+              <li><strong style="color:#22c55e;">Repurchase</strong> — Move to SaaS (e.g., Salesforce)</li>
+              <li><strong style="color:#22c55e;">Retire</strong> — Decommission unused apps</li>
+              <li><strong style="color:#22c55e;">Retain</strong> — Keep on-premises for now</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Migration Services</h3>
+            <ul style="font-size:0.875rem; color:#94a3b8; padding-left:1.25rem; display:flex; flex-direction:column; gap:0.4rem;">
+              <li><strong style="color:var(--text);">AWS MGN (Application Migration Service)</strong> — Lift-and-shift migration</li>
+              <li><strong style="color:var(--text);">DMS</strong> — Database Migration Service; migrate with minimal downtime</li>
+              <li><strong style="color:var(--text);">SMS</strong> — Server Migration Service for VMs</li>
+              <li><strong style="color:var(--text);">DataSync</strong> — Transfer large amounts of data to/from AWS</li>
+              <li><strong style="color:var(--text);">Snow Family</strong> — Physical devices for offline data transfer</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Well-Architected -->
+      <div class="card" id="well-arch">
+        <h2>🏛️ Well-Architected Framework</h2>
+        <div class="grid-2">
+          {% for pillar, desc, practices in [
+            ("Operational Excellence","Run and monitor systems to deliver business value","IaC, small frequent changes, anticipate failure"),
+            ("Security","Protect information and systems","Least privilege, encryption, enable traceability, MFA"),
+            ("Reliability","Recover from failure, meet demand","Multi-AZ, auto-scaling, backups, chaos engineering"),
+            ("Performance Efficiency","Use resources efficiently","Right-size instances, use managed services, CDN"),
+            ("Cost Optimization","Avoid unnecessary spend","Reserved/Spot, right-sizing, delete unused resources"),
+            ("Sustainability","Minimize environmental impact","Managed services, rightsizing, minimize footprint"),
+          ] %}
+          <div style="background:rgba(255,255,255,.04); padding:0.9rem; border-radius:8px; font-size:0.8rem;">
+            <strong style="color:#f59e0b; font-size:0.9rem; display:block; margin-bottom:0.35rem;">{{ pillar }}</strong>
+            <p style="margin-bottom:0.4rem;">{{ desc }}</p>
+            <p style="color:#64748b; font-size:0.75rem; font-style:italic;">{{ practices }}</p>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}

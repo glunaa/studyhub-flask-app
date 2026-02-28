@@ -1,0 +1,306 @@
+{% extends 'base.html' %}
+{% block title %}Network+ Study Guide{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="section-header">
+    <h1>🌐 Network+ Study Guide <span class="badge badge-blue">N10-009</span></h1>
+    <p>Comprehensive review organized by exam domain. Use the sidebar to jump to topics.</p>
+    <div style="margin-top:1rem; display:flex; gap:0.75rem; flex-wrap:wrap;">
+      <a href="/netplus/test" class="btn btn-primary">✏️ Take Practice Test</a>
+      <a href="/vlsm" class="btn btn-outline">🧮 VLSM Practice</a>
+      <a href="/cli" class="btn btn-outline">💻 CLI Simulator</a>
+    </div>
+  </div>
+
+  <div style="display:grid; grid-template-columns: 220px 1fr; gap:2rem; align-items:start;">
+    <!-- Sidebar -->
+    <div class="card" style="position:sticky; top:70px;">
+      <h3>Topics</h3>
+      <nav style="display:flex; flex-direction:column; gap:0.25rem;">
+        <a href="#osi" style="color:var(--muted); text-decoration:none; padding:0.4rem 0.5rem; border-radius:6px; font-size:0.875rem; transition:all .2s;" onmouseover="this.style.background='rgba(79,142,247,.1)';this.style.color='var(--accent)'" onmouseout="this.style.background='';this.style.color='var(--muted)'">OSI Model</a>
+        <a href="#tcpip" style="color:var(--muted); text-decoration:none; padding:0.4rem 0.5rem; border-radius:6px; font-size:0.875rem; transition:all .2s;" onmouseover="this.style.background='rgba(79,142,247,.1)';this.style.color='var(--accent)'" onmouseout="this.style.background='';this.style.color='var(--muted)'">TCP/IP Suite</a>
+        <a href="#addressing" style="color:var(--muted); text-decoration:none; padding:0.4rem 0.5rem; border-radius:6px; font-size:0.875rem; transition:all .2s;" onmouseover="this.style.background='rgba(79,142,247,.1)';this.style.color='var(--accent)'" onmouseout="this.style.background='';this.style.color='var(--muted)'">IP Addressing</a>
+        <a href="#routing" style="color:var(--muted); text-decoration:none; padding:0.4rem 0.5rem; border-radius:6px; font-size:0.875rem; transition:all .2s;" onmouseover="this.style.background='rgba(79,142,247,.1)';this.style.color='var(--accent)'" onmouseout="this.style.background='';this.style.color='var(--muted)'">Routing</a>
+        <a href="#switching" style="color:var(--muted); text-decoration:none; padding:0.4rem 0.5rem; border-radius:6px; font-size:0.875rem; transition:all .2s;" onmouseover="this.style.background='rgba(79,142,247,.1)';this.style.color='var(--accent)'" onmouseout="this.style.background='';this.style.color='var(--muted)'">Switching / VLANs</a>
+        <a href="#wireless" style="color:var(--muted); text-decoration:none; padding:0.4rem 0.5rem; border-radius:6px; font-size:0.875rem; transition:all .2s;" onmouseover="this.style.background='rgba(79,142,247,.1)';this.style.color='var(--accent)'" onmouseout="this.style.background='';this.style.color='var(--muted)'">Wireless</a>
+        <a href="#security" style="color:var(--muted); text-decoration:none; padding:0.4rem 0.5rem; border-radius:6px; font-size:0.875rem; transition:all .2s;" onmouseover="this.style.background='rgba(79,142,247,.1)';this.style.color='var(--accent)'" onmouseout="this.style.background='';this.style.color='var(--muted)'">Security</a>
+        <a href="#troubleshoot" style="color:var(--muted); text-decoration:none; padding:0.4rem 0.5rem; border-radius:6px; font-size:0.875rem; transition:all .2s;" onmouseover="this.style.background='rgba(79,142,247,.1)';this.style.color='var(--accent)'" onmouseout="this.style.background='';this.style.color='var(--muted)'">Troubleshooting</a>
+        <a href="#ports" style="color:var(--muted); text-decoration:none; padding:0.4rem 0.5rem; border-radius:6px; font-size:0.875rem; transition:all .2s;" onmouseover="this.style.background='rgba(79,142,247,.1)';this.style.color='var(--accent)'" onmouseout="this.style.background='';this.style.color='var(--muted)'">Key Ports</a>
+      </nav>
+    </div>
+
+    <!-- Content -->
+    <div style="display:flex; flex-direction:column; gap:2rem;">
+
+      <!-- OSI -->
+      <div class="card" id="osi">
+        <h2>🔢 OSI Model</h2>
+        <p style="margin-bottom:1rem;">The OSI (Open Systems Interconnection) model has 7 layers. <strong>Mnemonic: "Please Do Not Throw Sausage Pizza Away"</strong></p>
+        <div style="display:grid; gap:0.5rem;">
+          {% set layers = [
+            ("7","Application","HTTP, FTP, DNS, SMTP, DHCP","User-facing protocols and services","badge-blue"),
+            ("6","Presentation","SSL/TLS, JPEG, ASCII","Encryption, compression, data formatting","badge-purple"),
+            ("5","Session","NetBIOS, RPC, SQL","Establishes, manages, terminates sessions","badge-purple"),
+            ("4","Transport","TCP, UDP","Segmentation, end-to-end delivery, port numbers","badge-blue"),
+            ("3","Network","IP, ICMP, OSPF, BGP","Logical addressing (IP), routing","badge-blue"),
+            ("2","Data Link","Ethernet, 802.11, ARP, STP","MAC addressing, frames, switches","badge-green"),
+            ("1","Physical","Cables, hubs, repeaters","Bits, electrical signals, cables","badge-green"),
+          ] %}
+          {% for num, name, protocols, desc, badge in layers %}
+          <div style="display:grid; grid-template-columns:40px 140px 1fr 1fr; gap:1rem; align-items:center; padding:0.75rem; background:rgba(255,255,255,.03); border-radius:8px; border-left: 3px solid var(--accent);">
+            <div style="font-weight:800; font-size:1.25rem; color:var(--accent);">{{ num }}</div>
+            <div style="font-weight:700;">{{ name }}</div>
+            <div style="font-size:0.8rem; font-family:monospace; color:#93c5fd;">{{ protocols }}</div>
+            <div style="font-size:0.8rem; color:var(--muted);">{{ desc }}</div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- TCP/IP -->
+      <div class="card" id="tcpip">
+        <h2>🔗 TCP/IP Suite</h2>
+        <div class="grid-2" style="margin-bottom:1.5rem;">
+          <div style="background:rgba(79,142,247,.08); padding:1rem; border-radius:8px; border:1px solid rgba(79,142,247,.2);">
+            <h3 style="color:var(--accent);">TCP (Transmission Control Protocol)</h3>
+            <ul style="color:#94a3b8; font-size:0.875rem; padding-left:1.25rem; display:flex; flex-direction:column; gap:0.4rem;">
+              <li>Connection-oriented (3-way handshake)</li>
+              <li>SYN → SYN-ACK → ACK</li>
+              <li>Reliable, ordered, error-checked</li>
+              <li>Flow control, congestion control</li>
+              <li>Used by: HTTP, HTTPS, FTP, SSH, SMTP</li>
+            </ul>
+          </div>
+          <div style="background:rgba(124,58,237,.08); padding:1rem; border-radius:8px; border:1px solid rgba(124,58,237,.2);">
+            <h3 style="color:#a78bfa;">UDP (User Datagram Protocol)</h3>
+            <ul style="color:#94a3b8; font-size:0.875rem; padding-left:1.25rem; display:flex; flex-direction:column; gap:0.4rem;">
+              <li>Connectionless — no handshake</li>
+              <li>Unreliable but fast</li>
+              <li>No guaranteed delivery or ordering</li>
+              <li>Lower overhead</li>
+              <li>Used by: DNS, DHCP, VoIP, streaming, gaming</li>
+            </ul>
+          </div>
+        </div>
+        <h3>TCP 3-Way Handshake</h3>
+        <div style="display:flex; align-items:center; gap:1rem; padding:1rem; background:rgba(255,255,255,.03); border-radius:8px; font-family:monospace; font-size:0.875rem; flex-wrap:wrap;">
+          <span style="color:#22c55e;">Client</span>
+          <span>──── SYN ────▶</span>
+          <span style="color:var(--accent);">Server</span>
+          <span>◀── SYN-ACK ──</span>
+          <span style="color:#22c55e;">Client</span>
+          <span>──── ACK ────▶</span>
+          <span style="color:var(--accent);">Server</span>
+          <span style="color:#f59e0b; margin-left:1rem;">Connection Established ✓</span>
+        </div>
+      </div>
+
+      <!-- IP Addressing -->
+      <div class="card" id="addressing">
+        <h2>📊 IP Addressing & Subnetting</h2>
+        <h3 style="margin-bottom:0.75rem;">IPv4 Address Classes</h3>
+        <div style="overflow-x:auto; margin-bottom:1.5rem;">
+          <table style="width:100%; border-collapse:collapse; font-size:0.875rem;">
+            <thead><tr style="background:rgba(79,142,247,.15);">
+              <th style="padding:0.6rem; text-align:left; border:1px solid var(--border);">Class</th>
+              <th style="padding:0.6rem; text-align:left; border:1px solid var(--border);">Range</th>
+              <th style="padding:0.6rem; text-align:left; border:1px solid var(--border);">Default Mask</th>
+              <th style="padding:0.6rem; text-align:left; border:1px solid var(--border);">Networks</th>
+              <th style="padding:0.6rem; text-align:left; border:1px solid var(--border);">Hosts/Net</th>
+            </tr></thead>
+            <tbody>
+              <tr style="border:1px solid var(--border);"><td style="padding:0.6rem; border:1px solid var(--border);">A</td><td style="padding:0.6rem; border:1px solid var(--border);">1–126</td><td style="padding:0.6rem; border:1px solid var(--border);">/8 (255.0.0.0)</td><td style="padding:0.6rem; border:1px solid var(--border);">126</td><td style="padding:0.6rem; border:1px solid var(--border);">16,777,214</td></tr>
+              <tr style="border:1px solid var(--border); background:rgba(255,255,255,.02);"><td style="padding:0.6rem; border:1px solid var(--border);">B</td><td style="padding:0.6rem; border:1px solid var(--border);">128–191</td><td style="padding:0.6rem; border:1px solid var(--border);">/16 (255.255.0.0)</td><td style="padding:0.6rem; border:1px solid var(--border);">16,382</td><td style="padding:0.6rem; border:1px solid var(--border);">65,534</td></tr>
+              <tr style="border:1px solid var(--border);"><td style="padding:0.6rem; border:1px solid var(--border);">C</td><td style="padding:0.6rem; border:1px solid var(--border);">192–223</td><td style="padding:0.6rem; border:1px solid var(--border);">/24 (255.255.255.0)</td><td style="padding:0.6rem; border:1px solid var(--border);">2,097,150</td><td style="padding:0.6rem; border:1px solid var(--border);">254</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Private IP Ranges (RFC 1918)</h3>
+        <div style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-bottom:1.5rem;">
+          <span class="tag">10.0.0.0/8</span>
+          <span class="tag">172.16.0.0/12</span>
+          <span class="tag">192.168.0.0/16</span>
+          <span class="tag">169.254.0.0/16 (APIPA)</span>
+          <span class="tag">127.0.0.0/8 (Loopback)</span>
+        </div>
+
+        <h3>CIDR Quick Reference</h3>
+        <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap:0.5rem;">
+          {% set cidrs = [("/24","255.255.255.0","254 hosts"),("/25","255.255.255.128","126 hosts"),("/26","255.255.255.192","62 hosts"),("/27","255.255.255.224","30 hosts"),("/28","255.255.255.240","14 hosts"),("/29","255.255.255.248","6 hosts"),("/30","255.255.255.252","2 hosts")] %}
+          {% for prefix, mask, hosts in cidrs %}
+          <div style="background:rgba(255,255,255,.04); padding:0.6rem; border-radius:6px; font-size:0.8rem; display:flex; justify-content:space-between;">
+            <span style="font-family:monospace; color:var(--accent);">{{ prefix }}</span>
+            <span style="color:var(--muted);">{{ mask }}</span>
+            <span style="color:#22c55e;">{{ hosts }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Routing -->
+      <div class="card" id="routing">
+        <h2>🗺️ Routing Protocols</h2>
+        <div class="grid-2">
+          {% set protocols = [
+            ("RIP","Distance Vector","Up to 15 hops","Bellman-Ford","30s","UDP 520","Simple, legacy"),
+            ("OSPF","Link State","Unlimited","Dijkstra SPF","10s/40s","Protocol 89","Most common IGP"),
+            ("EIGRP","Hybrid","Unlimited (Cisco)","DUAL","5s/15s","Protocol 88","Cisco proprietary"),
+            ("BGP","Path Vector","Internet-scale","Best-Path","60s/180s","TCP 179","Internet routing"),
+          ] %}
+          {% for name, type, hops, alg, timers, proto, note in protocols %}
+          <div style="background:rgba(255,255,255,.04); padding:1rem; border-radius:8px;">
+            <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem;">
+              <strong style="font-size:1.1rem;">{{ name }}</strong>
+              <span class="badge badge-blue">{{ type }}</span>
+            </div>
+            <div style="font-size:0.8rem; color:var(--muted); display:flex; flex-direction:column; gap:0.3rem;">
+              <span>Max hops: {{ hops }}</span>
+              <span>Algorithm: {{ alg }}</span>
+              <span>Timers: {{ timers }}</span>
+              <span>Protocol: <span class="tag">{{ proto }}</span></span>
+              <span style="color:#93c5fd;">{{ note }}</span>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Switching -->
+      <div class="card" id="switching">
+        <h2>🔀 Switching & VLANs</h2>
+        <div class="grid-2">
+          <div>
+            <h3>VLAN Concepts</h3>
+            <ul style="color:#94a3b8; font-size:0.875rem; padding-left:1.25rem; display:flex; flex-direction:column; gap:0.5rem;">
+              <li><strong style="color:var(--text);">VLAN</strong> — Logical segmentation of a broadcast domain. Traffic between VLANs requires a router or Layer 3 switch.</li>
+              <li><strong style="color:var(--text);">Access Port</strong> — Belongs to one VLAN; connects to end devices.</li>
+              <li><strong style="color:var(--text);">Trunk Port</strong> — Carries multiple VLANs using 802.1Q tagging; connects switches.</li>
+              <li><strong style="color:var(--text);">Native VLAN</strong> — Untagged VLAN on a trunk (default VLAN 1; best practice: change it).</li>
+              <li><strong style="color:var(--text);">VTP</strong> — VLAN Trunking Protocol; propagates VLAN config across switches.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Spanning Tree (STP/RSTP)</h3>
+            <ul style="color:#94a3b8; font-size:0.875rem; padding-left:1.25rem; display:flex; flex-direction:column; gap:0.5rem;">
+              <li>Prevents Layer 2 loops by blocking redundant paths.</li>
+              <li><strong style="color:var(--text);">Root Bridge</strong> — Elected by lowest Bridge ID (priority + MAC).</li>
+              <li><strong style="color:var(--text);">Port States:</strong> Blocking → Listening → Learning → Forwarding</li>
+              <li><strong style="color:var(--text);">RSTP (802.1w)</strong> — Faster convergence (&lt;1s vs 50s for STP).</li>
+              <li><strong style="color:var(--text);">PortFast</strong> — Skip STP for access ports connected to end devices.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Wireless -->
+      <div class="card" id="wireless">
+        <h2>📶 Wireless Standards</h2>
+        <div style="overflow-x:auto;">
+          <table style="width:100%; border-collapse:collapse; font-size:0.875rem;">
+            <thead><tr style="background:rgba(79,142,247,.15);">
+              <th style="padding:0.6rem; text-align:left; border:1px solid var(--border);">Standard</th>
+              <th style="padding:0.6rem; text-align:left; border:1px solid var(--border);">Wi-Fi Name</th>
+              <th style="padding:0.6rem; text-align:left; border:1px solid var(--border);">Band</th>
+              <th style="padding:0.6rem; text-align:left; border:1px solid var(--border);">Max Speed</th>
+              <th style="padding:0.6rem; text-align:left; border:1px solid var(--border);">Year</th>
+            </tr></thead>
+            <tbody>
+              {% set wlans = [("802.11b","—","2.4 GHz","11 Mbps","1999"),("802.11g","—","2.4 GHz","54 Mbps","2003"),("802.11a","—","5 GHz","54 Mbps","1999"),("802.11n","Wi-Fi 4","2.4/5 GHz","600 Mbps","2009"),("802.11ac","Wi-Fi 5","5 GHz","3.5 Gbps","2013"),("802.11ax","Wi-Fi 6/6E","2.4/5/6 GHz","9.6 Gbps","2019")] %}
+              {% for std, name, band, speed, year in wlans %}
+              <tr style="border:1px solid var(--border);">
+                <td style="padding:0.6rem; border:1px solid var(--border); font-family:monospace; color:var(--accent);">{{ std }}</td>
+                <td style="padding:0.6rem; border:1px solid var(--border);">{{ name }}</td>
+                <td style="padding:0.6rem; border:1px solid var(--border);">{{ band }}</td>
+                <td style="padding:0.6rem; border:1px solid var(--border); color:#22c55e;">{{ speed }}</td>
+                <td style="padding:0.6rem; border:1px solid var(--border); color:var(--muted);">{{ year }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Security -->
+      <div class="card" id="security">
+        <h2>🔒 Network Security</h2>
+        <div class="grid-2">
+          <div>
+            <h3>Common Attacks</h3>
+            <ul style="color:#94a3b8; font-size:0.875rem; padding-left:1.25rem; display:flex; flex-direction:column; gap:0.5rem;">
+              <li><strong style="color:#ef4444;">DoS/DDoS</strong> — Flood target with traffic to deny service</li>
+              <li><strong style="color:#ef4444;">ARP Spoofing</strong> — Fake ARP replies to intercept traffic (MITM)</li>
+              <li><strong style="color:#ef4444;">VLAN Hopping</strong> — Switch spoofing or double-tagging to access other VLANs</li>
+              <li><strong style="color:#ef4444;">MAC Flooding</strong> — Overflow switch CAM table, force hub behavior</li>
+              <li><strong style="color:#ef4444;">DNS Poisoning</strong> — Corrupt DNS cache to redirect users</li>
+              <li><strong style="color:#ef4444;">Phishing</strong> — Deceptive communication to steal credentials</li>
+              <li><strong style="color:#ef4444;">MITM</strong> — Attacker intercepts/alters communication between two parties</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Countermeasures</h3>
+            <ul style="color:#94a3b8; font-size:0.875rem; padding-left:1.25rem; display:flex; flex-direction:column; gap:0.5rem;">
+              <li><strong style="color:#22c55e;">Port Security</strong> — Limit MACs per port; disable unused ports</li>
+              <li><strong style="color:#22c55e;">DHCP Snooping</strong> — Block rogue DHCP servers on untrusted ports</li>
+              <li><strong style="color:#22c55e;">Dynamic ARP Inspection</strong> — Validate ARP packets against DHCP snooping table</li>
+              <li><strong style="color:#22c55e;">802.1X</strong> — Port-based NAC; authenticate before network access</li>
+              <li><strong style="color:#22c55e;">ACLs</strong> — Filter traffic based on source/dest IP and port</li>
+              <li><strong style="color:#22c55e;">IDS/IPS</strong> — Detect and/or block malicious traffic</li>
+              <li><strong style="color:#22c55e;">VPN</strong> — Encrypt traffic over untrusted networks</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Troubleshooting -->
+      <div class="card" id="troubleshoot">
+        <h2>🔧 Troubleshooting Tools</h2>
+        <div style="display:grid; gap:0.5rem;">
+          {% set tools = [
+            ("ping","ICMP echo test — basic connectivity check","ping 8.8.8.8"),
+            ("traceroute / tracert","Show hop-by-hop path to destination","tracert google.com"),
+            ("nslookup / dig","DNS query — resolve hostnames","nslookup cisco.com"),
+            ("netstat","Show active connections and listening ports","netstat -an"),
+            ("ipconfig / ifconfig","Show IP configuration","ipconfig /all"),
+            ("arp -a","Display ARP cache (IP to MAC mappings)","arp -a"),
+            ("nmap","Network scanner — hosts, ports, OS detection","nmap -sV 192.168.1.0/24"),
+            ("Wireshark","Packet capture and analysis GUI","—"),
+            ("show ip route","Cisco: display routing table","show ip route"),
+            ("show interfaces","Cisco: interface status and counters","show interfaces status"),
+          ] %}
+          {% for name, desc, example in tools %}
+          <div style="display:grid; grid-template-columns:160px 1fr 200px; gap:1rem; padding:0.6rem; background:rgba(255,255,255,.03); border-radius:6px; align-items:center; font-size:0.875rem;">
+            <span style="font-family:monospace; font-weight:700; color:var(--accent);">{{ name }}</span>
+            <span style="color:#94a3b8;">{{ desc }}</span>
+            <span style="font-family:monospace; color:#22c55e; font-size:0.8rem;">{{ example }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Key Ports -->
+      <div class="card" id="ports">
+        <h2>🚪 Key Port Numbers</h2>
+        <p style="margin-bottom:1rem;">These are frequently tested on the exam. Know them cold.</p>
+        <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap:0.5rem;">
+          {% set ports = [
+            ("20","TCP","FTP Data"),("21","TCP","FTP Control"),("22","TCP","SSH"),("23","TCP","Telnet"),
+            ("25","TCP","SMTP"),("53","TCP/UDP","DNS"),("67/68","UDP","DHCP"),("69","UDP","TFTP"),
+            ("80","TCP","HTTP"),("110","TCP","POP3"),("119","TCP","NNTP"),("123","UDP","NTP"),
+            ("143","TCP","IMAP"),("161/162","UDP","SNMP"),("389","TCP","LDAP"),("443","TCP","HTTPS"),
+            ("445","TCP","SMB"),("514","UDP","Syslog"),("636","TCP","LDAPS"),("3389","TCP","RDP"),
+          ] %}
+          {% for port, proto, service in ports %}
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:0.5rem 0.75rem; background:rgba(255,255,255,.03); border-radius:6px; font-size:0.8rem;">
+            <span style="font-family:monospace; font-weight:700; color:#f59e0b; min-width:60px;">{{ port }}</span>
+            <span class="badge {% if proto == 'TCP' %}badge-blue{% elif proto == 'UDP' %}badge-purple{% else %}badge-green{% endif %}" style="font-size:0.65rem;">{{ proto }}</span>
+            <span style="color:var(--text);">{{ service }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}

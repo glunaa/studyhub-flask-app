@@ -1,0 +1,610 @@
+{% extends 'base.html' %}
+{% block title %}CLI Simulator{% endblock %}
+{% block extra_head %}
+<style>
+  #terminal { background:#0d1117; border:1px solid #30363d; border-radius:10px; font-family:'Courier New', monospace; font-size:0.875rem; height:520px; overflow-y:auto; padding:1rem; display:flex; flex-direction:column; }
+  .term-line { margin: 1px 0; white-space:pre-wrap; word-break:break-all; }
+  .term-prompt { color:#22c55e; }
+  .term-output { color:#c9d1d9; }
+  .term-error { color:#ef4444; }
+  .term-info { color:#58a6ff; }
+  .term-success { color:#56d364; }
+  .term-warning { color:#f0883e; }
+  #cmd-input { background:transparent; border:none; color:#22c55e; font-family:'Courier New', monospace; font-size:0.875rem; flex:1; outline:none; caret-color:#22c55e; }
+  #input-line { display:flex; align-items:center; gap:0.25rem; margin-top:2px; }
+  .cmd-chip { display:inline-flex; padding:0.2rem 0.5rem; background:rgba(88,166,255,.1); color:#58a6ff; border-radius:4px; font-size:0.75rem; font-family:monospace; cursor:pointer; border:1px solid rgba(88,166,255,.2); transition:all .15s; }
+  .cmd-chip:hover { background:rgba(88,166,255,.2); }
+  .mode-badge { padding:0.3rem 0.75rem; border-radius:6px; font-size:0.8rem; font-weight:600; font-family:monospace; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="container" style="max-width:1100px;">
+  <div class="section-header">
+    <h1>💻 Cisco IOS CLI Simulator</h1>
+    <p>Practice router and switch configuration commands in a simulated Cisco IOS environment.</p>
+  </div>
+
+  <div style="display:grid; grid-template-columns:1fr 300px; gap:1.5rem; align-items:start;">
+    <!-- Terminal -->
+    <div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+        <div style="display:flex; align-items:center; gap:0.75rem;">
+          <div style="display:flex; gap:0.4rem;"><div style="width:12px;height:12px;border-radius:50%;background:#ef4444;"></div><div style="width:12px;height:12px;border-radius:50%;background:#f59e0b;"></div><div style="width:12px;height:12px;border-radius:50%;background:#22c55e;"></div></div>
+          <span style="font-size:0.8rem; color:var(--muted);">Router1</span>
+        </div>
+        <div style="display:flex; gap:0.5rem; align-items:center;">
+          <span class="mode-badge" id="mode-badge" style="background:rgba(34,197,94,.15); color:#22c55e;">USER EXEC</span>
+          <button onclick="resetTerminal()" class="btn btn-outline" style="font-size:0.75rem; padding:0.3rem 0.7rem;">Reset</button>
+        </div>
+      </div>
+      <div id="terminal">
+        <div class="term-line term-info">Cisco IOS Software — Study Simulator v1.0</div>
+        <div class="term-line term-info">Type 'help' for available commands | '?' for context help | 'Tab' to complete</div>
+        <div class="term-line" style="margin-bottom:4px;"> </div>
+        <div id="output"></div>
+        <div id="input-line">
+          <span class="term-prompt" id="prompt">Router1&gt;</span>
+          <input type="text" id="cmd-input" autofocus placeholder="Enter command..." autocomplete="off" spellcheck="false">
+        </div>
+      </div>
+
+      <!-- Quick command chips -->
+      <div style="margin-top:1rem;">
+        <div style="font-size:0.75rem; color:var(--muted); margin-bottom:0.5rem;">Quick Commands:</div>
+        <div style="display:flex; flex-wrap:wrap; gap:0.35rem;" id="quick-cmds"></div>
+      </div>
+    </div>
+
+    <!-- Reference Panel -->
+    <div>
+      <div class="card" style="margin-bottom:1rem;">
+        <h3>Mode Navigator</h3>
+        <div style="display:flex; flex-direction:column; gap:0.5rem; margin-top:0.75rem; font-size:0.8rem;">
+          <div style="padding:0.5rem; border-radius:6px; background:rgba(34,197,94,.1); border-left:3px solid #22c55e;">
+            <strong>User EXEC</strong>
+            <div style="color:var(--muted);">Router&gt;</div>
+            <div>Basic show commands</div>
+          </div>
+          <div style="padding:0.5rem; border-radius:6px; background:rgba(239,68,68,.1); border-left:3px solid #ef4444;">
+            <strong>Privileged EXEC</strong>
+            <div style="color:var(--muted);">Router#</div>
+            <div>show, debug, copy, reload</div>
+          </div>
+          <div style="padding:0.5rem; border-radius:6px; background:rgba(79,142,247,.1); border-left:3px solid var(--accent);">
+            <strong>Global Config</strong>
+            <div style="color:var(--muted);">Router(config)#</div>
+            <div>hostname, interface, routing</div>
+          </div>
+          <div style="padding:0.5rem; border-radius:6px; background:rgba(245,158,11,.1); border-left:3px solid #f59e0b;">
+            <strong>Interface Config</strong>
+            <div style="color:var(--muted);">Router(config-if)#</div>
+            <div>ip address, no shutdown</div>
+          </div>
+          <div style="padding:0.5rem; border-radius:6px; background:rgba(167,139,250,.1); border-left:3px solid #a78bfa;">
+            <strong>VLAN Config</strong>
+            <div style="color:var(--muted);">Switch(config-vlan)#</div>
+            <div>name, state</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Scenarios</h3>
+        <div style="display:flex; flex-direction:column; gap:0.5rem; margin-top:0.75rem;">
+          <button onclick="loadScenario('basic')" class="btn btn-outline" style="font-size:0.8rem;">🖧 Basic Router Setup</button>
+          <button onclick="loadScenario('vlan')" class="btn btn-outline" style="font-size:0.8rem;">🔀 VLAN Configuration</button>
+          <button onclick="loadScenario('ospf')" class="btn btn-outline" style="font-size:0.8rem;">🗺️ OSPF Setup</button>
+          <button onclick="loadScenario('acl')" class="btn btn-outline" style="font-size:0.8rem;">🔒 ACL Configuration</button>
+          <button onclick="loadScenario('dhcp')" class="btn btn-outline" style="font-size:0.8rem;">📡 DHCP Server Setup</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let mode = 'user'; // user, priv, config, if, vlan, router, line
+let currentIf = '';
+let currentVlan = '';
+let hostname = 'Router1';
+
+// State
+let state = {
+  hostname: 'Router1',
+  interfaces: {
+    'GigabitEthernet0/0': { ip: null, mask: null, shutdown: true, description: '' },
+    'GigabitEthernet0/1': { ip: null, mask: null, shutdown: true, description: '' },
+    'GigabitEthernet0/2': { ip: null, mask: null, shutdown: true, description: '' },
+    'Loopback0': { ip: null, mask: null, shutdown: false, description: '' },
+  },
+  vlans: { 1: { name: 'default', active: true } },
+  ospf: {},
+  acls: {},
+  dhcp_pools: {},
+  routes: [],
+  banner: '',
+  enable_password: 'cisco',
+  enable_secret: null,
+};
+
+const PROMPTS = {
+  user: () => `${state.hostname}>`,
+  priv: () => `${state.hostname}#`,
+  config: () => `${state.hostname}(config)#`,
+  if: () => `${state.hostname}(config-if)#`,
+  vlan: () => `${state.hostname}(config-vlan)#`,
+  router: () => `${state.hostname}(config-router)#`,
+  line: () => `${state.hostname}(config-line)#`,
+};
+
+const QUICK = {
+  user: ['enable','show ip route','show interfaces','show version','?'],
+  priv: ['configure terminal','show ip route','show interfaces status','show ip interface brief','show vlan','show running-config','show startup-config','disable'],
+  config: ['interface GigabitEthernet0/0','hostname Router1','ip route 0.0.0.0 0.0.0.0 192.168.1.1','router ospf 1','ip dhcp pool LAN','access-list 10 permit','no ip domain-lookup','exit'],
+  if: ['ip address 192.168.1.1 255.255.255.0','no shutdown','shutdown','description WAN_Link','duplex full','speed 1000','encapsulation dot1Q 10','exit'],
+  vlan: ['name Management','state active','exit'],
+  router: ['network 192.168.1.0 0.0.0.255 area 0','router-id 1.1.1.1','passive-interface GigabitEthernet0/1','exit'],
+};
+
+function updatePrompt() {
+  document.getElementById('prompt').textContent = PROMPTS[mode]();
+  const badges = { user:'USER EXEC', priv:'PRIVILEGED EXEC', config:'GLOBAL CONFIG', if:'INTERFACE CONFIG', vlan:'VLAN CONFIG', router:'ROUTER CONFIG', line:'LINE CONFIG' };
+  const colors = { user:'rgba(34,197,94,.15)', priv:'rgba(239,68,68,.15)', config:'rgba(79,142,247,.15)', if:'rgba(245,158,11,.15)', vlan:'rgba(167,139,250,.15)', router:'rgba(6,182,212,.15)', line:'rgba(249,115,22,.15)' };
+  const textColors = { user:'#22c55e', priv:'#ef4444', config:'#58a6ff', if:'#f59e0b', vlan:'#a78bfa', router:'#06b6d4', line:'#f97316' };
+  const badge = document.getElementById('mode-badge');
+  badge.textContent = badges[mode];
+  badge.style.background = colors[mode];
+  badge.style.color = textColors[mode];
+
+  const qc = document.getElementById('quick-cmds');
+  qc.innerHTML = '';
+  (QUICK[mode]||[]).forEach(cmd => {
+    const chip = document.createElement('span');
+    chip.className = 'cmd-chip';
+    chip.textContent = cmd;
+    chip.onclick = () => { document.getElementById('cmd-input').value = cmd; document.getElementById('cmd-input').focus(); };
+    qc.appendChild(chip);
+  });
+}
+
+function print(text, cls='term-output') {
+  const out = document.getElementById('output');
+  const line = document.createElement('div');
+  line.className = `term-line ${cls}`;
+  line.textContent = text;
+  out.appendChild(line);
+  const term = document.getElementById('terminal');
+  term.scrollTop = term.scrollHeight;
+}
+
+function printPromptLine(cmd) {
+  const out = document.getElementById('output');
+  const line = document.createElement('div');
+  line.className = 'term-line';
+  line.innerHTML = `<span class="term-prompt">${PROMPTS[mode]()} </span><span style="color:#e6edf3;">${cmd}</span>`;
+  out.appendChild(line);
+}
+
+function abbrev(input, full) {
+  return full.startsWith(input.toLowerCase()) || full === input.toLowerCase();
+}
+
+function processCommand(raw) {
+  const cmd = raw.trim();
+  if (!cmd) return;
+  printPromptLine(cmd);
+
+  const parts = cmd.split(/\s+/);
+  const c = parts[0].toLowerCase();
+  const rest = parts.slice(1).join(' ');
+
+  // Universal
+  if (c === '?' || cmd.endsWith('?')) { showHelp(); return; }
+  if (cmd.toLowerCase() === 'exit' || cmd.toLowerCase() === 'end') { handleExit(); return; }
+  if (abbrev(c, 'help')) { showHelp(); return; }
+  if (abbrev(c, 'cls') || cmd.toLowerCase() === 'clear') { document.getElementById('output').innerHTML=''; return; }
+
+  switch(mode) {
+    case 'user': processUser(c, parts, rest); break;
+    case 'priv': processPriv(c, parts, rest); break;
+    case 'config': processConfig(c, parts, rest); break;
+    case 'if': processIf(c, parts, rest); break;
+    case 'vlan': processVlan(c, parts, rest); break;
+    case 'router': processRouter(c, parts, rest); break;
+    default: print(`% Unknown mode`, 'term-error');
+  }
+  updatePrompt();
+}
+
+function processUser(c, parts, rest) {
+  if (abbrev(c,'enable')) {
+    if (parts[1]) { print('% Invalid command', 'term-error'); return; }
+    print('Password: ', 'term-prompt');
+    mode='priv';
+    print('% NOTE: In this sim, password check is skipped. Entering Privileged EXEC.', 'term-warning');
+    return;
+  }
+  if (abbrev(c,'show')) { handleShow(parts.slice(1)); return; }
+  if (abbrev(c,'ping')) { handlePing(rest); return; }
+  if (abbrev(c,'traceroute') || abbrev(c,'tracert')) { handleTraceroute(rest); return; }
+  if (abbrev(c,'disable')) { mode='user'; return; }
+  print(`% Unrecognized command: "${c}". Use '?' for help.`, 'term-error');
+}
+
+function processPriv(c, parts, rest) {
+  if ((abbrev(c,'configure') && parts[1]?.startsWith('t')) || c==='conf' ) { mode='config'; print('Enter configuration commands, one per line. End with CNTL/Z.', 'term-info'); return; }
+  if (abbrev(c,'show')) { handleShow(parts.slice(1)); return; }
+  if (abbrev(c,'ping')) { handlePing(rest); return; }
+  if (abbrev(c,'disable')) { mode='user'; return; }
+  if (abbrev(c,'reload')) { print('Proceed with reload? [confirm]', 'term-warning'); print('% Simulator: reload simulated — state preserved.', 'term-info'); return; }
+  if (abbrev(c,'copy')) { handleCopy(parts); return; }
+  if (abbrev(c,'write')) { print('Building configuration... [OK]', 'term-success'); return; }
+  if (abbrev(c,'debug')) { print('% Debug command noted (not executed in simulator)', 'term-warning'); return; }
+  if (abbrev(c,'clear')) { print('% Clear command acknowledged', 'term-info'); return; }
+  print(`% Unrecognized command: "${c}". Use '?' for help.`, 'term-error');
+}
+
+function processConfig(c, parts, rest) {
+  if (abbrev(c,'hostname') && parts[1]) {
+    state.hostname = parts[1];
+    print(`Hostname set to: ${parts[1]}`, 'term-success');
+    return;
+  }
+  if (abbrev(c,'interface') || c==='int') {
+    const ifName = normalizeIf(parts.slice(1).join(' '));
+    if (!ifName) { print('% Incomplete command: specify interface', 'term-error'); return; }
+    if (!state.interfaces[ifName]) state.interfaces[ifName] = { ip:null, mask:null, shutdown:true, description:'' };
+    currentIf = ifName;
+    mode = 'if';
+    return;
+  }
+  if (c==='ip' && parts[1]==='route') {
+    if (parts.length < 5) { print('% Incomplete: ip route <network> <mask> <next-hop>', 'term-error'); return; }
+    state.routes.push({ network:parts[2], mask:parts[3], nexthop:parts[4] });
+    print(`Static route added: ${parts[2]} ${parts[3]} via ${parts[4]}`, 'term-success');
+    return;
+  }
+  if (c==='router' && parts[1]==='ospf') {
+    mode='router'; currentIf='ospf';
+    print('OSPF process started.', 'term-info');
+    return;
+  }
+  if (c==='router' && parts[1]==='rip') {
+    mode='router'; currentIf='rip';
+    print('RIP process started.', 'term-info');
+    return;
+  }
+  if (c==='vlan' && parts[1]) {
+    const vid = parseInt(parts[1]);
+    if (!state.vlans[vid]) state.vlans[vid] = { name:`VLAN${vid}`, active:true };
+    currentVlan = vid;
+    mode = 'vlan';
+    return;
+  }
+  if (c==='ip' && parts[1]==='dhcp' && parts[2]==='pool') {
+    const pool = parts[3] || 'POOL1';
+    state.dhcp_pools[pool] = {};
+    print(`DHCP pool "${pool}" created. Enter pool config with ip dhcp pool ${pool}.`, 'term-info');
+    return;
+  }
+  if (c==='no' && parts[1]==='ip' && parts[2]==='domain-lookup') {
+    print('DNS lookup disabled.', 'term-success'); return;
+  }
+  if (c==='no' && parts[1]==='shutdown') { print('% Error: no shutdown applied in interface config mode', 'term-error'); return; }
+  if (c==='banner') { state.banner = rest; print('Banner set.', 'term-success'); return; }
+  if (c==='enable' && parts[1]==='secret') { state.enable_secret=parts[2]; print('Enable secret configured.', 'term-success'); return; }
+  if (c==='enable' && parts[1]==='password') { state.enable_password=parts[2]; print('Enable password configured.', 'term-success'); return; }
+  if (c==='access-list') { print(`ACL entry accepted: access-list ${rest}`, 'term-success'); return; }
+  if (c==='ip' && parts[1]==='access-list') { print(`Extended ACL: ip access-list ${rest}`, 'term-success'); return; }
+  if (c==='service' && parts[1]==='password-encryption') { print('Password encryption enabled.', 'term-success'); return; }
+  if (c==='line') { mode='line'; print(`Entering line config for ${rest}`, 'term-info'); return; }
+  if (c==='spanning-tree') { print(`Spanning-tree: ${rest}`, 'term-success'); return; }
+  if (c==='no') { print(`Negated: ${rest}`, 'term-info'); return; }
+  print(`% Config command not implemented in simulator: "${cmd_raw}" (but syntax noted)`, 'term-warning');
+}
+
+let cmd_raw = '';
+function processIf(c, parts, rest) {
+  const iface = state.interfaces[currentIf];
+  if (c==='ip' && parts[1]==='address') {
+    if (parts.length < 4) { print('% Syntax: ip address <ip> <mask>', 'term-error'); return; }
+    iface.ip = parts[2]; iface.mask = parts[3];
+    print(`IP address ${parts[2]} ${parts[3]} set on ${currentIf}`, 'term-success');
+    return;
+  }
+  if (c==='no' && parts[1]==='shutdown') {
+    iface.shutdown = false;
+    print(`%LINK-5-CHANGED: Interface ${currentIf}, changed state to up`, 'term-success');
+    print(`%LINEPROTO-5-UPDOWN: Line protocol on Interface ${currentIf}, changed state to up`, 'term-success');
+    return;
+  }
+  if (c==='shutdown') {
+    iface.shutdown = true;
+    print(`%LINK-5-CHANGED: Interface ${currentIf}, changed state to administratively down`, 'term-warning');
+    return;
+  }
+  if (c==='description') { iface.description = rest; print(`Description set.`, 'term-success'); return; }
+  if (c==='duplex') { print(`Duplex set to ${rest}`, 'term-success'); return; }
+  if (c==='speed') { print(`Speed set to ${rest}`, 'term-success'); return; }
+  if (c==='encapsulation' && parts[1]==='dot1q') { print(`802.1Q encapsulation set, VLAN ${parts[2]}`, 'term-success'); return; }
+  if (c==='ip' && parts[1]==='access-group') { print(`ACL ${parts[2]} applied ${parts[3]}`, 'term-success'); return; }
+  if (c==='ip' && parts[1]==='helper-address') { print(`DHCP helper address ${parts[2]} set`, 'term-success'); return; }
+  if (c==='no' && parts[1]==='ip' && parts[2]==='address') { iface.ip=null; iface.mask=null; print('IP address removed.', 'term-info'); return; }
+  if (c==='switchport') { print(`Switchport: ${rest}`, 'term-success'); return; }
+  if (c==='channel-group') { print(`Port-channel: channel-group ${rest}`, 'term-success'); return; }
+  print(`% Interface command not fully simulated: "${c} ${rest}"`, 'term-warning');
+}
+
+function processVlan(c, parts, rest) {
+  const v = state.vlans[currentVlan];
+  if (abbrev(c,'name')) { v.name = rest; print(`VLAN ${currentVlan} named "${rest}"`, 'term-success'); return; }
+  if (abbrev(c,'state')) { v.active = (rest==='active'); print(`VLAN ${currentVlan} state: ${rest}`, 'term-success'); return; }
+  print(`% VLAN command noted: ${c} ${rest}`, 'term-info');
+}
+
+function processRouter(c, parts, rest) {
+  if (c==='network') { print(`Network ${rest} added to routing process.`, 'term-success'); return; }
+  if (c==='router-id') { print(`Router ID set to ${rest}`, 'term-success'); return; }
+  if (abbrev(c,'passive-interface')) { print(`Interface ${rest} set to passive.`, 'term-success'); return; }
+  if (c==='version') { print(`RIP version ${rest}`, 'term-success'); return; }
+  if (c==='area') { print(`OSPF area config: ${rest}`, 'term-success'); return; }
+  if (c==='no' && parts[1]==='auto-summary') { print('Auto-summary disabled.', 'term-success'); return; }
+  print(`% Router config: ${c} ${rest}`, 'term-info');
+}
+
+function handleExit() {
+  const prev = { if:'config', vlan:'config', router:'config', line:'config', config:'priv', priv:'user' };
+  if (mode === 'user') { print('Use Ctrl+Z or logout to disconnect.', 'term-info'); return; }
+  mode = prev[mode] || 'user';
+}
+
+function handleShow(args) {
+  const sub = args[0]?.toLowerCase();
+  if (sub==='ip' && args[1]==='route') {
+    print('Codes: C - connected, S - static, R - RIP, O - OSPF', 'term-info');
+    Object.entries(state.interfaces).forEach(([name,iface]) => {
+      if (iface.ip && !iface.shutdown) print(`C    ${iface.ip} is directly connected, ${name}`);
+    });
+    state.routes.forEach(r => print(`S    ${r.network} ${r.mask} [1/0] via ${r.nexthop}`));
+    if (Object.values(state.interfaces).every(i=>!i.ip)) print('No routes in table (configure interfaces first)');
+    return;
+  }
+  if (sub==='ip' && args[1]==='interface' && args[2]==='brief') {
+    print('Interface              IP-Address      OK? Method Status                Protocol', 'term-info');
+    Object.entries(state.interfaces).forEach(([name,iface]) => {
+      const ip = iface.ip || 'unassigned';
+      const ok = iface.ip ? 'YES' : 'NO ';
+      const status = iface.shutdown ? 'administratively down' : 'up               ';
+      const proto = iface.shutdown ? 'down' : (iface.ip ? 'up  ' : 'down');
+      print(`${name.padEnd(22)} ${ip.padEnd(15)} ${ok}  manual ${status} ${proto}`);
+    });
+    return;
+  }
+  if (sub==='interfaces') {
+    Object.entries(state.interfaces).forEach(([name, iface]) => {
+      print(`${name} is ${iface.shutdown ? 'administratively down' : 'up'}, line protocol is ${iface.ip && !iface.shutdown ? 'up' : 'down'}`, 'term-info');
+      if (iface.description) print(`  Description: ${iface.description}`);
+      if (iface.ip) print(`  Internet address is ${iface.ip}/${maskToPrefix(iface.mask)}`);
+      print(`  MTU 1500 bytes, BW 1000000 Kbit, DLY 10 usec`);
+      print(``);
+    });
+    return;
+  }
+  if (sub==='vlan') {
+    print('VLAN Name                             Status    Ports', 'term-info');
+    print('---- -------------------------------- --------- -------------------------------');
+    Object.entries(state.vlans).forEach(([id, v]) => print(`${String(id).padEnd(5)}${v.name.padEnd(33)} ${v.active ? 'active':'suspend'}`));
+    return;
+  }
+  if (sub==='version') {
+    print('Cisco IOS Software (Study Simulator)', 'term-info');
+    print(`Hostname: ${state.hostname}`);
+    print('Uptime: 0 days, 0 hours, 0 minutes');
+    print('Processor: Simulated (unlimited RAM)');
+    return;
+  }
+  if ((sub==='run' || (sub==='running-config')) || (sub==='start' || sub==='startup-config')) {
+    print('Building configuration...', 'term-info'); print('');
+    print(`hostname ${state.hostname}`);
+    if (state.enable_secret) print(`enable secret ${state.enable_secret}`);
+    if (state.banner) print(`banner motd ^${state.banner}^`);
+    print('!');
+    Object.entries(state.interfaces).forEach(([name, iface]) => {
+      print(`interface ${name}`);
+      if (iface.description) print(` description ${iface.description}`);
+      if (iface.ip) print(` ip address ${iface.ip} ${iface.mask}`);
+      print(` ${iface.shutdown ? 'shutdown' : 'no shutdown'}`);
+      print('!');
+    });
+    Object.entries(state.vlans).filter(([id])=>id!=='1').forEach(([id,v]) => {
+      print(`vlan ${id}`); print(` name ${v.name}`); print('!');
+    });
+    state.routes.forEach(r => print(`ip route ${r.network} ${r.mask} ${r.nexthop}`));
+    print('end'); return;
+  }
+  print(`% Invalid 'show' subcommand: ${args.join(' ')}. Try: ip route, ip interface brief, interfaces, vlan, version, running-config`, 'term-error');
+}
+
+function handlePing(dest) {
+  if (!dest) { print('% Destination required: ping <ip>', 'term-error'); return; }
+  print(`Type escape sequence to abort.`);
+  print(`Sending 5, 100-byte ICMP Echos to ${dest}, timeout is 2 seconds:`);
+  const success = /^[\d.]+$/.test(dest);
+  print(success ? '!!!!!' : '.....', success ? 'term-success' : 'term-error');
+  print(`Success rate is ${success ? 100 : 0} percent (${success?'5/5':'0/5'}), round-trip min/avg/max = ${success?'1/2/4':'—'} ms`);
+}
+
+function handleTraceroute(dest) {
+  if (!dest) { print('% Destination required', 'term-error'); return; }
+  print(`Type escape sequence to abort. Tracing the route to ${dest}:`, 'term-info');
+  const hops = ['192.168.1.1','10.0.0.1','172.16.0.1', dest];
+  hops.forEach((h,i) => print(`  ${i+1}  ${h}  ${(i+1)*2} ms  ${(i+1)*2} ms  ${(i+1)*3} ms`));
+}
+
+function handleCopy(parts) {
+  if (parts[1]==='running-config' && parts[2]==='startup-config') { print('Destination filename [startup-config]? ', 'term-info'); print('Building configuration... [OK]', 'term-success'); return; }
+  if (parts[1]==='running-config' && parts[2]==='tftp') { print('Address or name of remote host []? 192.168.1.100', 'term-info'); print('Destination filename [router1-confg]? ', 'term-info'); print('!! [OK - 1024 bytes copied in 0.025 secs]', 'term-success'); return; }
+  print(`copy ${parts.slice(1).join(' ')} acknowledged`, 'term-info');
+}
+
+function showHelp() {
+  const helps = {
+    user: ['enable — Enter privileged EXEC mode','show ip route — Display routing table','show interfaces — Display interface statistics','ping <ip> — Send ICMP echo','traceroute <ip> — Trace route to destination'],
+    priv: ['configure terminal — Enter global config','show running-config — Display current config','show ip interface brief — Interface summary','copy running-config startup-config — Save config','write — Save config (shortcut)','reload — Reload device'],
+    config: ['hostname <name> — Set device name','interface <type/num> — Enter interface config','ip route <net> <mask> <nexthop> — Static route','router ospf <pid> — Enter OSPF config','vlan <id> — Create/enter VLAN config','no ip domain-lookup — Disable DNS lookup','banner motd — Set MOTD banner'],
+    if: ['ip address <ip> <mask> — Assign IP','no shutdown — Bring interface up','shutdown — Disable interface','description <text> — Set description','encapsulation dot1Q <vlan-id> — 802.1Q','switchport mode <access|trunk> — Set port mode'],
+    vlan: ['name <name> — Name the VLAN','state <active|suspend> — Set VLAN state'],
+    router: ['network <ip> <wildcard> area <n> — Advertise network (OSPF)','router-id <id> — Set OSPF router ID','passive-interface <int> — Passive interface','version 2 — Set RIP version (RIP)'],
+  };
+  print('--- Available commands for this mode ---', 'term-info');
+  (helps[mode]||[]).forEach(h => print('  ' + h));
+  print('  exit — Return to previous mode');
+  print('  help — Show this help');
+  print('  cls — Clear screen');
+}
+
+function normalizeIf(name) {
+  const mappings = {
+    'g0/0':'GigabitEthernet0/0','g0/1':'GigabitEthernet0/1','g0/2':'GigabitEthernet0/2',
+    'gi0/0':'GigabitEthernet0/0','gi0/1':'GigabitEthernet0/1',
+    'gigabitethernet0/0':'GigabitEthernet0/0','gigabitethernet0/1':'GigabitEthernet0/1',
+    'lo0':'Loopback0','loopback0':'Loopback0',
+    'f0/0':'FastEthernet0/0','fa0/0':'FastEthernet0/0',
+  };
+  const key = name.toLowerCase().replace(/\s+/g,'');
+  if (mappings[key]) return mappings[key];
+  if (state.interfaces[name]) return name;
+  // create new
+  return name;
+}
+
+function maskToPrefix(mask) {
+  if (!mask) return '?';
+  return mask.split('.').reduce((acc,o)=>acc+parseInt(o).toString(2).split('1').length-1,0);
+}
+
+function resetTerminal() {
+  mode='user'; currentIf=''; currentVlan='';
+  state = { hostname:'Router1', interfaces:{'GigabitEthernet0/0':{ip:null,mask:null,shutdown:true,description:''},'GigabitEthernet0/1':{ip:null,mask:null,shutdown:true,description:''},'GigabitEthernet0/2':{ip:null,mask:null,shutdown:true,description:''},'Loopback0':{ip:null,mask:null,shutdown:false,description:''}}, vlans:{1:{name:'default',active:true}}, ospf:{}, acls:{}, dhcp_pools:{}, routes:[], banner:'', enable_password:'cisco', enable_secret:null };
+  document.getElementById('output').innerHTML = '';
+  print('Terminal reset. State cleared.', 'term-warning');
+  updatePrompt();
+}
+
+const SCENARIOS = {
+  basic: [
+    '-- Basic Router Configuration Scenario --',
+    'Goal: Set hostname, configure G0/0 with 192.168.1.1/24, enable it',
+    '',
+    'Commands to practice:',
+    '  enable',
+    '  configure terminal',
+    '  hostname Corp-Router',
+    '  interface GigabitEthernet0/0',
+    '  description LAN_Interface',
+    '  ip address 192.168.1.1 255.255.255.0',
+    '  no shutdown',
+    '  exit',
+    '  ip route 0.0.0.0 0.0.0.0 192.168.1.254',
+    '  copy running-config startup-config',
+  ],
+  vlan: [
+    '-- VLAN Configuration Scenario (Switch) --',
+    'Goal: Create VLANs 10 (Sales) and 20 (IT), assign ports',
+    '',
+    '  enable',
+    '  configure terminal',
+    '  vlan 10',
+    '  name Sales',
+    '  exit',
+    '  vlan 20',
+    '  name IT',
+    '  exit',
+    '  interface GigabitEthernet0/1',
+    '  switchport mode access',
+    '  switchport access vlan 10',
+    '  exit',
+    '  interface GigabitEthernet0/2',
+    '  switchport mode trunk',
+    '  exit',
+    '  show vlan',
+  ],
+  ospf: [
+    '-- OSPF Configuration Scenario --',
+    'Goal: Enable OSPF, advertise two networks in area 0',
+    '',
+    '  enable',
+    '  configure terminal',
+    '  interface GigabitEthernet0/0',
+    '  ip address 192.168.1.1 255.255.255.0',
+    '  no shutdown',
+    '  exit',
+    '  router ospf 1',
+    '  router-id 1.1.1.1',
+    '  network 192.168.1.0 0.0.0.255 area 0',
+    '  network 10.0.0.0 0.255.255.255 area 0',
+    '  passive-interface GigabitEthernet0/2',
+    '  exit',
+    '  show ip route',
+  ],
+  acl: [
+    '-- ACL Configuration Scenario --',
+    'Goal: Block host 192.168.1.100, permit rest, apply inbound on G0/0',
+    '',
+    '  enable',
+    '  configure terminal',
+    '  access-list 100 deny ip host 192.168.1.100 any',
+    '  access-list 100 permit ip any any',
+    '  interface GigabitEthernet0/0',
+    '  ip access-group 100 in',
+    '  exit',
+    '  show running-config',
+  ],
+  dhcp: [
+    '-- DHCP Server Configuration --',
+    'Goal: Configure router as DHCP server for 192.168.1.0/24',
+    '',
+    '  enable',
+    '  configure terminal',
+    '  ip dhcp pool LAN',
+    '  exit',
+    '  no ip dhcp excluded-address (note: type as: no ip dhcp excluded 192.168.1.1 192.168.1.10)',
+    '  interface GigabitEthernet0/0',
+    '  ip address 192.168.1.1 255.255.255.0',
+    '  no shutdown',
+    '  exit',
+    '  show running-config',
+  ],
+};
+
+function loadScenario(name) {
+  const lines = SCENARIOS[name] || [];
+  document.getElementById('output').innerHTML = '';
+  print('╔══════════════════════════════════════════╗', 'term-info');
+  lines.forEach(l => print(l, l.startsWith('  ') ? 'term-success' : (l.startsWith('--') ? 'term-warning' : 'term-info')));
+  print('╚══════════════════════════════════════════╝', 'term-info');
+  print('Type the commands above to practice. Type "help" for reference.', 'term-info');
+  resetTerminal();
+}
+
+document.getElementById('cmd-input').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') {
+    cmd_raw = this.value;
+    processCommand(this.value);
+    this.value = '';
+  }
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    // Basic tab completion
+    const val = this.value.toLowerCase();
+    const completions = Object.keys({enable:1,configure:1,interface:1,hostname:1,show:1,ping:1,exit:1,end:1,no:1,'ip route':1}).filter(k=>k.startsWith(val));
+    if (completions.length === 1) this.value = completions[0];
+  }
+});
+
+updatePrompt();
+print('', 'term-output');
+print(`${state.hostname}>`, 'term-prompt');
+print('', 'term-output');
+</script>
+{% endblock %}
